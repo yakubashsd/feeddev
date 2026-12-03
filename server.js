@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const nodemailer = require("nodemailer");
 const sharp = require("sharp");
 const { normalizeCianFeed } = require("./cian-layout");
+const { createCianSafeImage } = require("./cian-frame");
 const { del, list, put } = require("@vercel/blob");
 const { PLAN, createSaasStore, isSubscriptionActive, normalizeEmail } = require("./saas-store");
 const { createFreeKassa } = require("./freekassa");
@@ -350,11 +351,12 @@ async function createServerBrandedLayout({ sourceUrl, profile, record, externalI
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><text x="${x}" y="${y + size}" font-family="Arial,sans-serif" font-size="${size}" font-weight="700" fill="${color}">${escape(renderText(profile.headline))}</text><text x="${x}" y="${y + size * 1.3 + Math.max(14, Math.round(size * .55))}" font-family="Arial,sans-serif" font-size="${Math.max(14, Math.round(size * .55))}" font-weight="500" fill="${color}">${escape(renderText(profile.subline))}</text></svg>`;
     overlays.push({ input: Buffer.from(svg), left: 0, top: 0 });
   }
-  const output = await badge
+  let output = await badge
     .flatten({ background: "#ffffff" })
     .composite(overlays)
     .jpeg({ quality: 90, mozjpeg: true })
     .toBuffer();
+  if (record.platform === 'cian') output = await createCianSafeImage(output);
 
   const safeSlug = `${makeSlug(record.slug).slice(0, 35)}-${makeSlug(externalId).slice(0, 30)}`;
   const fileName = `branded-auto-${safeSlug}.jpg`;

@@ -7977,14 +7977,30 @@
       });
     }
 
+    function feedSafeLayoutCanvas(sourceCanvas) {
+      const targetSize = 1024;
+      const safeSize = Math.round(targetSize * .88);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = targetSize;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, targetSize, targetSize);
+      const ratio = Math.min(safeSize / sourceCanvas.width, safeSize / sourceCanvas.height);
+      const width = Math.round(sourceCanvas.width * ratio);
+      const height = Math.round(sourceCanvas.height * ratio);
+      context.drawImage(sourceCanvas, Math.round((targetSize - width) / 2), Math.round((targetSize - height) / 2), width, height);
+      return canvas;
+    }
+
     async function brandedLayoutBlob(canvas) {
+      const exportCanvas = activePlatform === "cian" ? feedSafeLayoutCanvas(canvas) : canvas;
       const variants = [
         ["image/jpeg", .86, "jpg"],
         ["image/jpeg", .74, "jpg"],
         ["image/jpeg", .62, "jpg"]
       ];
       for (const [contentType, quality, ext] of variants) {
-        const blob = await canvasToBlob(canvas, contentType, quality);
+        const blob = await canvasToBlob(exportCanvas, contentType, quality);
         if (blob.size <= 9 * 1024 * 1024) return { blob, contentType, ext };
       }
       throw new Error("Итоговая планировка слишком большая. Попробуйте уменьшить исходную картинку или подложку.");
