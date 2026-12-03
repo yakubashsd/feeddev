@@ -359,7 +359,7 @@ async function createServerBrandedLayout({ sourceUrl, profile, record, externalI
   if (record.platform === 'cian') output = await createCianSafeImage(output);
 
   const safeSlug = `${makeSlug(record.slug).slice(0, 35)}-${makeSlug(externalId).slice(0, 30)}`;
-  const fileName = `branded-auto-${safeSlug}.jpg`;
+  const fileName = `branded-auto-${safeSlug}${record.platform === 'cian' ? '-cian-safe-v1' : ''}.jpg`;
   const blob = await persistLayoutFile(fileName, output, "image/jpeg");
   const base = PUBLIC_BASE_URL || new URL(record.url).origin;
   const url = blob?.url || `${base}/layouts/${encodeURIComponent(fileName)}`;
