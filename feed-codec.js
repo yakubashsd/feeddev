@@ -119,7 +119,7 @@ const { DOMParser } = new JSDOM("").window;
 
     function inferLayoutPhoto(node) {
       const explicit = textOf(node, ["LayoutPhoto FullUrl", "LayoutPhoto", "layout-photo"]);
-      const images = Array.from(node.querySelectorAll("Images Image, image, Photo"))
+      const images = Array.from(node.querySelectorAll("Photos PhotoSchema FullUrl, Images Image, image, Photo"))
         .map(el => el.getAttribute("url") || el.textContent.trim()).filter(Boolean)
       return preferredLayoutPhoto(explicit, images);
     }
@@ -181,12 +181,12 @@ const { DOMParser } = new JSDOM("").window;
         const layout = sourceLayoutPhoto(item);
         const branded = photoList(item).filter(isBrandedLayoutUrl);
         const photos = [
-          branded[0] || "",
+          ...(branded.length && layout ? [layout] : []),
           ...photoList(item).filter(url => url !== layout && !isBrandedLayoutUrl(url))
         ].filter(Boolean);
         const photoXml = photos.map((url, index) => `      <PhotoSchema>
         <FullUrl>${escapeXml(url)}</FullUrl>
-        <IsDefault>${index === 0 ? 1 : 0}</IsDefault>
+        <IsDefault>${!branded.length && index === 0 && !layout ? 1 : 0}</IsDefault>
       </PhotoSchema>`).join("\n");
         return `  <object>
     <Category>newBuildingFlatSale</Category>
@@ -201,8 +201,8 @@ const { DOMParser } = new JSDOM("").window;
     </Phones>
     <TotalArea>${escapeXml(item.totalArea || "")}</TotalArea>
     <LayoutPhoto>
-      <FullUrl>${escapeXml(layout)}</FullUrl>
-      <IsDefault>${layout && !branded.length ? 1 : 0}</IsDefault>
+      <FullUrl>${escapeXml(branded[0] || layout)}</FullUrl>
+      <IsDefault>${branded.length || layout ? 1 : 0}</IsDefault>
     </LayoutPhoto>
     <Photos>
 ${photoXml}

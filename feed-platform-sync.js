@@ -1,6 +1,7 @@
 'use strict';
 const { XMLValidator } = require('fast-xml-parser');
 const codec = require('./feed-codec');
+const { normalizeObject } = require('./cian-layout');
 const formats = {
   cian: { root: 'feed', tag: 'object', id: /<ExternalId\b[^>]*>([^<]+)<\/ExternalId>/i },
   avito: { root: 'Ads', tag: 'Ad', id: /<Id\b[^>]*>([^<]+)<\/Id>/i },
@@ -34,7 +35,7 @@ function firstBranded(block, format, url) {
   const escaped = url ? escape(url) : '';
   let first = entries.find(entry => brandedPattern.test(entry));
   if (!first && escaped) first = format === 'cian' ? `<PhotoSchema><FullUrl>${escaped}</FullUrl><IsDefault>1</IsDefault></PhotoSchema>` : format === 'avito' ? `<Image url="${escaped}"/>` : format === 'yandex' ? `<image tag="plan">${escaped}</image>` : `<Photo>${escaped}</Photo>`;
-  if (!first) return block;
+  if (!first) return format === 'cian' ? normalizeObject(block) : block;
   let ordered = [first, ...entries.filter(entry => entry !== first)];
   if (format === 'cian') ordered = ordered.map((entry, index) => entry.replace(/(<IsDefault\b[^>]*>)[\s\S]*?(<\/IsDefault>)/i, (_, a, b) => `${a}${index ? 0 : 1}${b}`));
   if (format === 'yandex') {
@@ -47,7 +48,7 @@ function firstBranded(block, format, url) {
   const pattern = new RegExp(`(<${container}\\b[^>]*>)[\\s\\S]*?(<\\/${container}>)`, 'i');
   if (!pattern.test(block)) throw Error('В опубликованном объекте отсутствует блок изображений');
   let result = block.replace(pattern, (_, open, close) => `${open}\n      ${ordered.join('\n      ')}\n    ${close}`);
-  if (format === 'cian') result = result.replace(/(<LayoutPhoto\b[^>]*>[\s\S]*?<IsDefault\b[^>]*>)\s*1\s*(<\/IsDefault>)/i, (_, a, b) => `${a}0${b}`);
+  if (format === 'cian') result = normalizeObject(result);
   return result;
 }
 function checked(items, label) {
@@ -78,7 +79,7 @@ async function synchronize({ sourceXml, currentXml, platform, manualOverrides = 
     if (!upstream) continue;
     const price = manualOverrides[item.id]?.price ?? upstream.price;
     let updated = priceInBlock(item.block, platform, price);
-    const hasBranded = imageEntries(updated, platform).some(entry => brandedPattern.test(entry));
+    const hasBranded = imageEntries(updated, platform).some(entry => brandedPattern.test(entry)) || (platform === 'cian' && brandedPattern.test(updated.match(/<LayoutPhoto\b[^>]*>[\s\S]*?<\/LayoutPhoto>/i)?.[0] || ''));
     if (!hasBranded && brandNew) {
       const brandedUrl = await brandNew(upstream);
       if (!brandedUrl) throw Error(`Не удалось создать планировку для объекта ${item.id}`);

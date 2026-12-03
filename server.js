@@ -4,6 +4,7 @@ const path = require("path");
 const crypto = require("crypto");
 const nodemailer = require("nodemailer");
 const sharp = require("sharp");
+const { normalizeCianFeed } = require("./cian-layout");
 const { del, list, put } = require("@vercel/blob");
 const { PLAN, createSaasStore, isSubscriptionActive, normalizeEmail } = require("./saas-store");
 const { createFreeKassa } = require("./freekassa");
@@ -238,6 +239,7 @@ async function readLayouts() {
 
 async function persistFeedXml(slug, xml) {
   requireWritableStorage();
+  xml = normalizeCianFeed(xml);
   if (!usesBlobStorage()) {
     ensureStorage();
     fs.writeFileSync(path.join(FEEDS_DIR, `${slug}.xml`), xml);
@@ -1313,7 +1315,7 @@ async function servePublicFeed(req, res, slug) {
       res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=60" });
       return res.end();
     }
-    return send(res, 200, await response.text(), "application/xml; charset=utf-8");
+    return send(res, 200, normalizeCianFeed(await response.text()), "application/xml; charset=utf-8");
   }
 
   const filePath = path.join(FEEDS_DIR, `${slug}.xml`);
@@ -1323,7 +1325,7 @@ async function servePublicFeed(req, res, slug) {
     "Cache-Control": "public, max-age=60"
   });
   if (req.method === "HEAD") return res.end();
-  return fs.createReadStream(filePath).pipe(res);
+  return res.end(normalizeCianFeed(fs.readFileSync(filePath, 'utf8')));
 }
 
 async function servePublicLayout(req, res, fileName) {
