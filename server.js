@@ -291,25 +291,6 @@ async function readPublishedFeedXml(record) {
   return response.text();
 }
 
-function decodeXmlEntities(value = "") {
-  return String(value)
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
-}
-
-function imageUrlsFromAd(ad) {
-  const images = ad.match(/<Images\b[^>]*>[\s\S]*?<\/Images>/i)?.[0] || "";
-  return [...images.matchAll(/\burl\s*=\s*(["'])(.*?)\1/gi)].map(match => decodeXmlEntities(match[2]));
-}
-
-function sourcePlanUrl(ad) {
-  const urls = imageUrlsFromAd(ad);
-  return urls.find(url => /\/uploads\/preset\//i.test(url)) || "";
-}
-
 function clampNumber(value, min, max, fallback) {
   const number = Number(value);
   return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
@@ -320,23 +301,15 @@ function brandProfileAssetBuffer(profile) {
   return match ? Buffer.from(match[1], "base64") : null;
 }
 
-async function downloadBrandImage(imageUrl, sourceUrl) {
+async function downloadBrandImage(imageUrl) {
   const image = new URL(imageUrl);
-  const source = new URL(sourceUrl);
-  if (!['http:', 'https:'].includes(image.protocol) || image.origin !== source.origin) {
-    throw new Error("Планировка находится на другом домене источника.");
-  }
-  const response = await fetch(image.href, { cache: "no-store", signal: AbortSignal.timeout(20000), headers: { "User-Agent": "FeedDev/0.1" } });
-  if (!response.ok) throw new Error(`Планировка вернула HTTP ${response.status}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (bytes.length > MAX_LAYOUT_BYTES) throw new Error("Планировка слишком большая.");
-  return bytes;
+  return feedMonitor.download(image.href, 0, { binary: true, maxBytes: MAX_LAYOUT_BYTES });
 }
 
-async function createServerBrandedLayout({ sourceUrl, profile, record, externalId }) {
+async function createServerBrandedLayout({ sourceUrl, profile, record, externalId, item = {} }) {
   const badgeBuffer = brandProfileAssetBuffer(profile);
   if (!badgeBuffer) throw new Error("На сервере не сохранена подложка брендинга.");
-  const sourceBuffer = await downloadBrandImage(sourceUrl, record.sourceUrl);
+  const sourceBuffer = await downloadBrandImage(sourceUrl);
   const badge = sharp(badgeBuffer);
   const badgeMetadata = await badge.metadata();
   const width = Number(badgeMetadata.width || 0);
@@ -358,20 +331,31 @@ async function createServerBrandedLayout({ sourceUrl, profile, record, externalI
   const frameWidth = Math.max(1, Math.round(safe.width * scale));
   const frameHeight = Math.max(1, Math.round(safe.height * scale));
   const resized = await sharp(sourceBuffer)
-    .resize({ width: frameWidth, height: frameHeight, fit: "inside", withoutEnlargement: true })
+    .resize({ width: frameWidth, height: frameHeight, fit: "inside" })
     .toBuffer({ resolveWithObject: true });
   const horizontalOffset = clampNumber(profile.offsetXPercent, -60, 60, 0) * width / 100;
   const verticalOffset = clampNumber(profile.offsetYPercent, -60, 60, 0) * height / 100;
   const left = Math.max(safe.x, Math.min(safe.x + safe.width - resized.info.width, Math.round(safe.x + (safe.width - resized.info.width) / 2 + horizontalOffset)));
   const top = Math.max(safe.y, Math.min(safe.y + safe.height - resized.info.height, Math.round(safe.y + (safe.height - resized.info.height) / 2 + verticalOffset)));
+  const overlays = [{ input: resized.data, left, top }];
+  if (profile.headline || profile.subline) {
+    const renderText = value => String(value || '').replace(/{{\s*(price|area|rooms|complex)\s*}}/gi, (_, field) => ({ price: `${Number(item.price || 0).toLocaleString('ru-RU')} ₽`, area: item.totalArea || '—', rooms: item.rooms || '—', complex: item.complexName || '' })[field.toLowerCase()] || '');
+    const escape = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const x = width * clampNumber(profile.textXPercent, 0, 100, 7) / 100;
+    const y = height * clampNumber(profile.textYPercent, 0, 100, 10) / 100;
+    const size = clampNumber(profile.textSize, 1, 500, 42);
+    const color = /^#[0-9a-f]{6}$/i.test(profile.textColor || '') ? profile.textColor : '#111111';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><text x="${x}" y="${y + size}" font-family="Arial,sans-serif" font-size="${size}" font-weight="700" fill="${color}">${escape(renderText(profile.headline))}</text><text x="${x}" y="${y + size * 1.3 + Math.max(14, Math.round(size * .55))}" font-family="Arial,sans-serif" font-size="${Math.max(14, Math.round(size * .55))}" font-weight="500" fill="${color}">${escape(renderText(profile.subline))}</text></svg>`;
+    overlays.push({ input: Buffer.from(svg), left: 0, top: 0 });
+  }
   const output = await badge
     .flatten({ background: "#ffffff" })
-    .composite([{ input: resized.data, left, top }])
+    .composite(overlays)
     .jpeg({ quality: 90, mozjpeg: true })
     .toBuffer();
 
   const safeSlug = `${makeSlug(record.slug).slice(0, 35)}-${makeSlug(externalId).slice(0, 30)}`;
-  const fileName = `auto-${safeSlug}.jpg`;
+  const fileName = `branded-auto-${safeSlug}.jpg`;
   const blob = await persistLayoutFile(fileName, output, "image/jpeg");
   const base = PUBLIC_BASE_URL || new URL(record.url).origin;
   const url = blob?.url || `${base}/layouts/${encodeURIComponent(fileName)}`;
@@ -388,33 +372,6 @@ async function createServerBrandedLayout({ sourceUrl, profile, record, externalI
     updatedAt: new Date().toISOString()
   });
   return url;
-}
-
-async function brandNewSourceAds(sourceXml, currentXml, record, profile) {
-  if (!profile || !brandProfileAssetBuffer(profile)) return { xml: sourceXml, branded: 0 };
-  const existingIds = new Set();
-  for (const ad of String(currentXml || "").match(/<Ad\b[^>]*>[\s\S]*?<\/Ad>/gi) || []) {
-    const id = ad.match(/<Id\b[^>]*>([^<]+)<\/Id>/i)?.[1]?.trim();
-    if (id) existingIds.add(id);
-  }
-  let branded = 0;
-  let xml = String(sourceXml || "");
-  for (const ad of xml.match(/<Ad\b[^>]*>[\s\S]*?<\/Ad>/gi) || []) {
-    const externalId = ad.match(/<Id\b[^>]*>([^<]+)<\/Id>/i)?.[1]?.trim();
-    if (!externalId || existingIds.has(externalId)) continue;
-    const layoutUrl = sourcePlanUrl(ad);
-    const images = ad.match(/<Images\b[^>]*>[\s\S]*?<\/Images>/i)?.[0] || "";
-    if (!layoutUrl || !images) continue;
-    try {
-      const brandedUrl = await createServerBrandedLayout({ sourceUrl: layoutUrl, profile, record, externalId });
-      const brandedImages = images.replace(/<Images\b[^>]*>/i, match => `${match}\n      <Image url="${brandedUrl}"/>`);
-      xml = xml.replace(ad, ad.replace(images, brandedImages));
-      branded += 1;
-    } catch (error) {
-      console.error(`Branding failed: ${record.slug}/${externalId}: ${error.message}`);
-    }
-  }
-  return { xml, branded };
 }
 
 async function syncPublishedFeeds() {
@@ -437,18 +394,35 @@ async function syncPublishedFeeds() {
         const brandingProfile = storedBrandProfile?.profile
           ? { ...storedBrandProfile.profile, assetDataUrl: storedBrandProfile.assetDataUrl }
           : null;
-        const branding = await brandNewSourceAds(sourceXml, currentXml, record, brandingProfile);
         let manualOverrides = record.manualOverrides || {};
         const shouldMigrateManualOverrides = !record.manualOverridesMigrated;
         if (shouldMigrateManualOverrides && currentXml) {
           manualOverrides = {
-            ...feedMonitor.inferManualOverrides(branding.xml, currentXml),
+            ...feedMonitor.inferManualOverrides(sourceXml, currentXml),
             ...manualOverrides
           };
         }
-        const merged = currentXml
-          ? feedMonitor.mergeFeedXml(branding.xml, currentXml, manualOverrides)
-          : { xml: branding.xml, matched: 0, sourceObjects: feedMonitor.mergeFeedXml(branding.xml, "").sourceObjects };
+        if (!currentXml) throw Error('Опубликованная версия фида недоступна');
+        const hasBranding = /(?:branded-|planirovka-na-podlozhke-|\/layouts\/auto-)/i.test(currentXml);
+        const hasProfile = Boolean(brandProfileAssetBuffer(brandingProfile));
+        const requiresBranding = hasBranding || hasProfile;
+        const merged = await require('./feed-platform-sync').synchronize({
+          sourceXml, currentXml, platform: record.platform, manualOverrides,
+          brandNew: requiresBranding ? async item => {
+            if (!hasProfile) throw Error('Для новых объектов нужна сохранённая подложка');
+            if (!item.layoutPhoto) throw Error(`Не найдена планировка объекта ${item.externalId}`);
+            return createServerBrandedLayout({ sourceUrl: item.layoutPhoto, profile: brandingProfile, record, externalId: item.externalId, item });
+          } : null
+        });
+        // Preserve the established Avito field and override behavior after the
+        // image-aware pass has generated the missing images.
+        if (record.platform === 'avito' && merged.sourceFormat === 'avito') {
+          if (requiresBranding && /<Ad\b[^>]*>[\s\S]*?<\/Ad>/gi.test(sourceXml)) {
+            const ads = sourceXml.match(/<Ad\b[^>]*>[\s\S]*?<\/Ad>/gi) || [];
+            if (ads.some(ad => !/<Images\b[^>]*>[\s\S]*?<\/Images>/i.test(ad))) throw Error('В источнике отсутствуют изображения. Последняя версия фида сохранена.');
+          }
+          merged.xml = feedMonitor.mergeFeedXml(sourceXml, merged.xml, manualOverrides).xml;
+        }
         await persistFeedXml(record.slug, merged.xml);
         const latest = (await readFeeds()).find(item => item.slug === record.slug) || record;
         await persistFeedRecord({
@@ -460,7 +434,7 @@ async function syncPublishedFeeds() {
           manualOverrides,
           manualOverridesMigrated: true
         });
-        console.log(`Source sync: ${record.slug}, objects=${merged.sourceObjects}, imagesPreserved=${merged.matched}, brandedNew=${branding.branded}`);
+        console.log(`Source sync: ${record.slug}, objects=${merged.sourceObjects}, imagesPreserved=${merged.matched}, added=${merged.added}`);
       } catch (error) {
         const latest = (await readFeeds()).find(item => item.slug === record.slug) || record;
         await persistFeedRecord({ ...latest, sourceSyncAt: attemptedAt, sourceSyncError: error.message });

@@ -1,0 +1,38 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const codec=require('./feed-codec');
+const {synchronize,blocks}=require('./feed-platform-sync');
+const builders={cian:codec.buildCianXml,avito:codec.buildAvitoXml,yandex:codec.buildYandexXml,domclick:codec.buildDomclickXml};
+function flat(id,price){return {externalId:String(id),price:String(price),layoutPhoto:`https://example.test/uploads/preset/${id}.png`,photos:`https://example.test/house/${id}.jpg`,description:'Квартира',address:'Тюмень',totalArea:'50',rooms:'2',phone:'1234567890',floor:'3',floorsCount:'10',complexName:'Дом',year:'2028'};}
+for(const [sourceFormat,sourceBuild] of Object.entries(builders)) for(const [target,targetBuild] of Object.entries(builders)) test(`${sourceFormat} to ${target} keeps branded image first and creates new branded image`,async()=>{
+ const source=sourceBuild([flat(1,200),flat(2,300)]);
+ const currentFlat=flat(1,100); currentFlat.photos=`https://example.test/layouts/branded-old.jpg\n${currentFlat.photos}`;
+ const current=targetBuild([currentFlat]);
+ const result=await synchronize({sourceXml:source,currentXml:current,platform:target,brandNew:async item=>`https://example.test/layouts/branded-${item.externalId}.jpg`});
+ const objects=blocks(result.xml,target);assert.equal(objects.length,2);assert.equal(result.sourceObjects,2);
+ assert.match(objects[0].block,/branded-old\.jpg/);assert.match(objects[1].block,/branded-2\.jpg/);
+ assert.match(objects[0].block,/>200</);assert.ok(objects[1].block.indexOf('branded-2.jpg') < objects[1].block.indexOf('house/2.jpg'));
+});
+test('failed generation retains published version by rejecting synchronization',async()=>{
+ const source=builders.cian([flat(1,200),flat(2,300)]), current=builders.avito([flat(1,100)]);
+ await assert.rejects(synchronize({sourceXml:source,currentXml:current,platform:'avito',brandNew:async()=>{throw Error('ошибка изображения')}}),/ошибка изображения/);
+});
+test('manual price remains after sync',async()=>{
+ const source=builders.cian([flat(1,200)]), current=builders.yandex([flat(1,100)]);
+ const result=await synchronize({sourceXml:source,currentXml:current,platform:'yandex',manualOverrides:{1:{price:'150'}}});
+ assert.match(result.xml,/>150</);
+});
+test('existing objects without branding are repaired, and branded images move to first position',async()=>{
+ for(const [platform,build] of Object.entries(builders)) {
+  const source=builders.cian([flat(1,200),flat(2,300)]);
+  const current=build([flat(1,100),flat(2,300)]);
+  const result=await synchronize({sourceXml:source,currentXml:current,platform,brandNew:async item=>`https://example.test/layouts/branded-${item.externalId}.jpg`});
+  for(const entry of blocks(result.xml,platform)) assert.ok(entry.block.indexOf('branded-') < entry.block.indexOf('house/'));
+ }
+});
+test('malformed, empty, duplicate or wrong target XML is rejected',async()=>{
+ const good=builders.avito([flat(1,1)]);
+ for(const source of ['<feed>', '<feed></feed>', builders.cian([flat(1,1),flat(1,2)])]) await assert.rejects(synchronize({sourceXml:source,currentXml:good,platform:'avito'}));
+ await assert.rejects(synchronize({sourceXml:builders.cian([flat(1,1)]),currentXml:good,platform:'cian'}));
+});

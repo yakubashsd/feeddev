@@ -8029,24 +8029,31 @@
       const badgeImage = await loadImageForCanvas(brandBadgeDataUrl);
       const projectConfig = { ...brandConfig() };
       await persistActiveBrandProfile({ includeAsset: true });
-      const sourceUrlForItem = item => sourceLayoutPhoto(item);
-      const uniqueUrls = [...new Set(targets.map(sourceUrlForItem).filter(Boolean))];
-      for (let index = 0; index < uniqueUrls.length; index += 1) {
-        const sourceUrl = uniqueUrls[index];
-        const firstItem = targets.find(item => sourceUrlForItem(item) === sourceUrl) || targets[0];
+      const groups = new Map();
+      for (const item of targets) {
+        const sourceUrl = sourceLayoutPhoto(item);
+        const key = JSON.stringify([sourceUrl, templateText(projectConfig.headline, item), templateText(projectConfig.subline, item)]);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      }
+      const entries = [...groups.values()];
+      for (let index = 0; index < entries.length; index += 1) {
+        const group = entries[index];
+        const firstItem = group[0];
+        const sourceUrl = sourceLayoutPhoto(firstItem);
         try {
-          button.textContent = `Подложка ${index + 1}/${uniqueUrls.length}`;
-          brandStatus(`Создаю планировку на подложке ${index + 1} из ${uniqueUrls.length}...`);
+          button.textContent = `Подложка ${index + 1}/${entries.length}`;
+          brandStatus(`Создаю планировку на подложке ${index + 1} из ${entries.length}...`);
           const baseImage = await loadImageForCanvas(proxyImageUrl(sourceUrl));
           drawBrandedLayout(baseImage, badgeImage, canvas, projectConfig, firstItem);
           const output = await brandedLayoutBlob(canvas);
-          brandStatus(`Загружаю планировку на подложке ${index + 1} из ${uniqueUrls.length} (${Math.round(output.blob.size / 1024 / 1024 * 10) / 10} МБ)...`);
+          brandStatus(`Загружаю планировку на подложке ${index + 1} из ${entries.length} (${Math.round(output.blob.size / 1024 / 1024 * 10) / 10} МБ)...`);
           const record = await uploadBrandedLayout({ item: firstItem, sourceUrl, ...output });
-          urlMap.set(sourceUrl, record.url);
+          for (const item of group) urlMap.set(item.externalId, record.url);
         } catch (error) {
           skipped.push({
             url: sourceUrl,
-            ids: targets.filter(item => sourceUrlForItem(item) === sourceUrl).map(item => item.externalId).filter(Boolean).slice(0, 6),
+            ids: group.map(item => item.externalId).filter(Boolean),
             message: error.message || "ссылка недоступна"
           });
         }
@@ -8054,12 +8061,12 @@
       return { urlMap, skipped };
     }
 
-    function assertBrandTargetsReady() {
+    function assertBrandTargetsReady(all = false) {
       if (!brandBadgeDataUrl) {
         alert("Сначала выберите файл подложки.");
         return null;
       }
-      const targets = brandTargets();
+      const targets = all ? objects.filter(item => sourceLayoutPhoto(item)) : brandTargets();
       const scope = document.querySelector("#brandScope")?.value || "all";
       if (!targets.length) {
         alert(scope === "selected-layouts"
@@ -8083,8 +8090,8 @@
       return [url, ...current].join("\n");
     }
 
-    async function insertBrandedLayoutsAsFirstPhotos() {
-      const ready = assertBrandTargetsReady();
+    async function insertBrandedLayoutsAsFirstPhotos(options = {}) {
+      const ready = assertBrandTargetsReady(options.all === true);
       if (!ready) return false;
       const { targets } = ready;
 
@@ -8113,14 +8120,13 @@
         }
 
         objects = objects.map(item => {
-          const sourceUrl = sourceLayoutPhoto(item);
           if (skippedIds.has(item.externalId)) {
             return { ...item, photos: photoList(item).filter(photoUrl => !isBrandedLayoutUrl(photoUrl)).join("\n") };
           }
-          if (!targetIds.has(item.externalId) || !urlMap.has(sourceUrl)) return item;
-          return { ...item, photos: prependPhotoUrl(item, urlMap.get(sourceUrl)) };
+          if (!targetIds.has(item.externalId) || !urlMap.has(item.externalId)) return item;
+          return { ...item, photos: prependPhotoUrl(item, urlMap.get(item.externalId)) };
         });
-        const updatedCount = targets.filter(item => urlMap.has(sourceLayoutPhoto(item))).length;
+        const updatedCount = targets.filter(item => urlMap.has(item.externalId)).length;
         invalidateGeneratedLink();
         save();
         addChangeLog("Брендированные планировки", `Готовые JPG-макеты добавлены первым изображением у ${updatedCount} объектов.`);
@@ -8688,7 +8694,7 @@
     }
 
     function isBrandedLayoutUrl(url = "") {
-      return /\/layouts\/(?:branded-|planirovka-na-podlozhke-)|(?:^|[\/_-])(?:branded-|planirovka-na-podlozhke-)/i.test(String(url));
+      return /\/layouts\/(?:branded-|planirovka-na-podlozhke-|auto-)|(?:^|[\/_-])(?:branded-|planirovka-na-podlozhke-)/i.test(String(url));
     }
 
     function unbrandedPhotoUrls(item = {}) {
@@ -8812,7 +8818,7 @@
     <TotalArea>${escapeXml(item.totalArea || "")}</TotalArea>
     <LayoutPhoto>
       <FullUrl>${escapeXml(layout)}</FullUrl>
-      <IsDefault>${layout ? 1 : 0}</IsDefault>
+      <IsDefault>${layout && !branded.length ? 1 : 0}</IsDefault>
     </LayoutPhoto>
     <Photos>
 ${photoXml}
@@ -9654,11 +9660,14 @@ ${photos}
       button.textContent = "Публикую...";
 
       try {
-        if (brandLayoutsDirty) {
+        const brandingStarted = brandLayoutsDirty || objects.some(item => photoList(item).some(isBrandedLayoutUrl));
+        const missingBrand = objects.some(item => !photoList(item).some(isBrandedLayoutUrl));
+        if (brandingStarted && (brandLayoutsDirty || missingBrand)) {
           if (!brandBadgeDataUrl) await restoreBrandProfile(currentFeedProjectKey());
           if (!brandBadgeDataUrl) throw new Error("Подложка для брендирования не загружена. Откройте раздел брендирования и выберите файл подложки.");
+          if (objects.some(item => !sourceLayoutPhoto(item))) throw new Error("Не у всех объектов найдена исходная планировка. Добавьте планировки перед публикацией.");
           button.textContent = "Обновляю планировки...";
-          const regenerated = await insertBrandedLayoutsAsFirstPhotos();
+          const regenerated = await insertBrandedLayoutsAsFirstPhotos({ all: true });
           if (!regenerated) throw new Error("Не удалось пересобрать брендированные планировки в безопасной зоне");
         }
         const xml = buildXml(objects, activePlatform);
@@ -9676,6 +9685,14 @@ ${photos}
         appState.serverBaseUrl = new URL(publishedFeed.url).origin;
         appState.generatedFeedId = publishedFeed.id;
         appState.generatedLink = publishedFeed.url;
+        if (brandBadgeDataUrl) {
+          try {
+            await saveRemoteBrandProfile(true);
+          } catch (error) {
+            brandStatus(`Фид опубликован, но подложка для автообновления не сохранена: ${error.message}`);
+            showToast("Сохраните подложку повторно для автообновления");
+          }
+        }
         document.querySelector("#serverBaseUrl").value = appState.serverBaseUrl;
         document.querySelector("#generatedLinkInput").value = appState.generatedLink;
         renderGeneratedLink();
@@ -9786,6 +9803,7 @@ ${photos}
       const usable = candidates.filter(url => layoutPhotoKind(url) !== "floor");
       return usable.find(url => layoutPhotoKind(url) === "apartment")
         || usable.find(url => layoutPhotoKind(url) === "generic")
+        || (explicit && usable.includes(String(explicit).trim()) ? String(explicit).trim() : "")
         || "";
     }
 
@@ -9819,7 +9837,7 @@ ${photos}
       const current = String(item.layoutPhoto || "").trim();
       if (!current) return "";
       const currentKind = layoutPhotoKind(current);
-      if (["apartment", "generic"].includes(currentKind)) {
+      if (["apartment", "generic", "unknown"].includes(currentKind)) {
         const preferred = preferredLayoutPhoto("", photoList(item));
         return layoutPhotoKind(preferred) === "apartment" ? preferred : current;
       }
