@@ -27,7 +27,7 @@ function publicAddress(address) {
   const [a,b]=address.split('.').map(Number);
   return !(a===0 || a===10 || a===127 || a>=224 || (a===169&&b===254) || (a===172&&b>=16&&b<=31) || (a===192&&b===168) || (a===100&&b>=64&&b<=127) || (a===198&&(b===18||b===19)));
 }
-async function download(url, redirects=0) {
+async function download(url, redirects=0, options={}) {
   const target=new URL(url);
   if(!['http:','https:'].includes(target.protocol)||target.username||target.password)throw Error('Нужна HTTP(S)-ссылка без логина и пароля');
   const addresses=await dns.lookup(target.hostname,{all:true,family:4});
@@ -36,11 +36,11 @@ async function download(url, redirects=0) {
   if(!addresses.length||(!ownLocal&&addresses.some(a=>!publicAddress(a.address))))throw Error('Адрес внутренней сети недоступен для мониторинга');
   return new Promise((resolve,reject)=>{
     const request=(target.protocol==='https:'?https:http).get(target, {lookup:(_host,options,callback)=>options.all?callback(null,[addresses[0]]):callback(null,addresses[0].address,4)}, response=>{
-      if(response.statusCode>=300&&response.statusCode<400&&response.headers.location){response.resume();if(redirects>=3)return reject(Error('Слишком много перенаправлений'));resolve(download(new URL(response.headers.location,target).href,redirects+1));return;}
+      if(response.statusCode>=300&&response.statusCode<400&&response.headers.location){response.resume();if(redirects>=3)return reject(Error('Слишком много перенаправлений'));resolve(download(new URL(response.headers.location,target).href,redirects+1,options));return;}
       if(response.statusCode!==200){response.resume();reject(Error(`HTTP ${response.statusCode}`));return;}
       let size=0;const chunks=[];
-      response.on('data',chunk=>{size+=chunk.length;if(size>20*1024*1024)request.destroy(Error('Фид превышает 20 МБ'));else chunks.push(chunk);});
-      response.on('end',()=>resolve(Buffer.concat(chunks).toString('utf8')));response.on('error',reject);
+      response.on('data',chunk=>{size+=chunk.length;if(size>(options.maxBytes || 20*1024*1024))request.destroy(Error('Ответ превышает допустимый размер'));else chunks.push(chunk);});
+      response.on('end',()=>{const bytes=Buffer.concat(chunks);resolve(options.binary ? bytes : bytes.toString('utf8'));});response.on('error',reject);
     });
     const deadline=setTimeout(()=>request.destroy(Error('Источник не ответил за 20 секунд')),20000);
     request.on('close',()=>clearTimeout(deadline));request.on('error',reject);
