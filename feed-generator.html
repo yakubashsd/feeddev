@@ -4537,6 +4537,46 @@
       .feed-error-popover { right:14px; bottom:14px; width:min(360px,calc(100vw - 28px)); }
       .feed-error-body { max-height:250px; }
     }
+    /* A quieter, more usable workspace for day-to-day feed management. */
+    .nav-item[data-nav]::before { display:none; }
+    .nav-item.active { transform:none; }
+    .nav-item { min-height:42px; }
+    .main { min-width:0; }
+    .source-panel, .feeds-panel, .layouts-panel, .publish-panel, .quality-panel, .table-wrap { min-width:0; }
+    .source-workspace { background:#fafafa; padding:20px; }
+    .source-workspace-hint { color:#555; }
+    .source-links { gap:16px; }
+    .source-grid { grid-template-columns:minmax(150px, 1fr) minmax(240px, 2fr) minmax(190px, 1fr) minmax(150px, .75fr); gap:12px; }
+    .source-grid > .field { min-width:0; }
+    .source-grid > button { justify-self:start; }
+    .source-grid > #loadUrlBtn { grid-column:1 / 3; }
+    .source-record { grid-template-columns:minmax(130px,1fr) minmax(105px,.7fr) minmax(170px,1.3fr) minmax(70px,.5fr) minmax(80px,.6fr) auto; gap:12px; }
+    .source-record > div { min-width:0; }
+    .source-record.is-selected { background:#fafafa; }
+    .source-schedule-note { font-size:12px; line-height:1.55; }
+    .object-filter-panel { background:#fafafa; }
+    .object-filter-panel input, .object-filter-panel select { border-radius:7px; }
+    .table-wrap th, .table-wrap td { font-variant-numeric:tabular-nums; }
+    .project-entry:hover { background:#f7f7f7; }
+    @media (max-width:1400px) and (min-width:1121px) {
+      .source-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .source-grid > #loadUrlBtn { grid-column:auto; }
+      .source-record { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .source-record .source-actions { justify-content:flex-start; flex-wrap:wrap; }
+    }
+    @media (max-width:1120px) {
+      .source-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .source-grid > #loadUrlBtn { grid-column:auto; }
+      .source-record { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .source-record .source-actions { justify-content:flex-start; flex-wrap:wrap; }
+    }
+    @media (max-width:720px) {
+      .source-workspace { padding:16px; }
+      .source-grid, .source-record { grid-template-columns:minmax(0,1fr); }
+      .source-grid > button { justify-self:stretch; }
+      .source-picker { min-width:0; }
+      .nav-item { flex:1 1 140px; }
+    }
   </style>
 </head>
 <body>
@@ -5481,7 +5521,7 @@
     let checkedIds = new Set();
     let validated = false;
     let feedErrorPanelActivated = Boolean(currentProject && objects.length);
-    let feedErrorPanelMinimized = window.matchMedia("(max-width: 700px)").matches;
+    let feedErrorPanelMinimized = true;
     let layoutsCache = [];
     let layoutsLoaded = false;
     let brandBadgeDataUrl = "";
@@ -9493,7 +9533,7 @@ ${photos}
         document.querySelector("#feedName").value = appState.feedName;
         save();
         feedErrorPanelActivated = true;
-        feedErrorPanelMinimized = window.matchMedia("(max-width: 700px)").matches;
+        feedErrorPanelMinimized = true;
         renderAll();
         const correction = requestedPlatform !== "auto" && requestedPlatform !== parsed.platform ? ` Выбранный тип скорректирован на ${platformProfiles[parsed.platform].name}.` : "";
         setLoadStatus(`Источник синхронизирован. Определено: ${platformProfiles[activePlatform].name}. Получено квартир: ${parsed.objects.length}.${correction}`, "ok");
@@ -10372,7 +10412,7 @@ ${photos}
         document.querySelector("#feedName").value = appState.feedName;
         save();
         feedErrorPanelActivated = true;
-        feedErrorPanelMinimized = window.matchMedia("(max-width: 700px)").matches;
+        feedErrorPanelMinimized = true;
         renderAll();
         showToast(`Файл добавлен: ${next.length} квартир`);
       } catch (error) {
