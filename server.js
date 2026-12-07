@@ -69,7 +69,7 @@ async function pollTelegram(){
 }
 const feedMonitor = require('./feed-monitor');
 const monitor = feedMonitor.createMonitor({file:path.join(DATA_DIR,'monitor.json'),notify:sendMonitorAlerts,intervalMs:MONITOR_INTERVAL_MINUTES*60*1000});
-const SOURCE_SYNC_INTERVAL_MS = MONITOR_INTERVAL_MINUTES * 60 * 1000;
+const { syncInterval, isSyncDue } = require('./source-schedule');
 let syncingPublishedFeeds = false;
 
 const mimeTypes = {
@@ -385,9 +385,9 @@ async function syncPublishedFeeds() {
     const records = await readFeeds();
     for (const record of records) {
       const sourceUrl = String(record.sourceUrl || "").trim();
-      if (!sourceUrl || normalizedUrl(sourceUrl) === normalizedUrl(record.url)) continue;
-      const lastAttempt = Date.parse(record.sourceSyncAt || 0);
-      if (lastAttempt && Date.now() - lastAttempt < SOURCE_SYNC_INTERVAL_MS) continue;
+      if (!sourceUrl || record.sourceType === 'file' || normalizedUrl(sourceUrl) === normalizedUrl(record.url)) continue;
+      try { if (!isSyncDue(record)) continue; }
+      catch (error) { console.error(`Source sync configuration: ${record.slug}: ${error.message}`); continue; }
 
       const attemptedAt = new Date().toISOString();
       try {
@@ -760,6 +760,7 @@ async function saveFeed(req, payload, existingSlug = "", actor = null) {
     slug = `${slug}-${crypto.randomBytes(3).toString("hex")}`;
   }
 
+  const interval = syncInterval(payload.syncInterval, existing?.syncInterval || '720');
   const blob = await persistFeedXml(slug, data.xml);
   const hasManualOverrides = Object.prototype.hasOwnProperty.call(payload, "manualOverrides");
   const manualOverrides = hasManualOverrides
@@ -774,6 +775,7 @@ async function saveFeed(req, payload, existingSlug = "", actor = null) {
     platform: data.platform,
     sourceUrl: data.sourceUrl,
     sourceType: data.sourceType,
+    syncInterval: interval,
     name: data.name || `${data.platform} feed`,
     objectCount: Number(payload.objectCount || 0),
     file: `feeds/${slug}.xml`,
@@ -1291,6 +1293,27 @@ async function handleApi(req, res, url) {
     if (APP_MODE === "external" && !await saasStore.ownsProject(actor.userId, payload.projectId)) return sendError(res, 403, "Проект недоступен.");
     const record = await saveFeed(req, payload, url.searchParams.get("slug"), actor);
     return send(res, 200, record);
+  }
+
+  const scheduleMatch = url.pathname.match(/^\/api\/feeds\/([a-z0-9а-яё-]+)\/schedule$/i);
+  if (req.method === 'PUT' && scheduleMatch) {
+    const record = (await readFeeds()).find(feed => feed.slug === scheduleMatch[1]);
+    if (!record || (APP_MODE === 'external' && record.ownerId !== actor.userId)) return sendError(res, 404, 'Опубликованный фид не найден.');
+    const payload = await parseBody(req);
+    let interval;
+    try { interval = syncInterval(payload.interval, ''); }
+    catch (error) { return sendError(res, 400, error.message); }
+    if (!interval) return sendError(res, 400, 'Выберите частоту обновления.');
+    let sourceUrl = record.sourceUrl;
+    if (payload.sourceUrl !== undefined) {
+      try {
+        const parsed = new URL(String(payload.sourceUrl));
+        if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();
+        sourceUrl = parsed.href;
+      } catch { return sendError(res, 400, 'Укажите корректную HTTP(S)-ссылку на источник.'); }
+    }
+    await persistFeedRecord({ ...record, sourceUrl, syncInterval: interval });
+    return send(res, 200, { interval });
   }
 
   const updateMatch = url.pathname.match(/^\/api\/feeds\/([a-z0-9а-яё-]+)$/i);

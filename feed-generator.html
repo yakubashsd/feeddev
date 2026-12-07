@@ -4670,14 +4670,14 @@
           <input id="fileInput" class="file-input" type="file" accept=".json,.xml,.csv,text/xml,application/xml,application/json,text/csv">
         </div>
         </fieldset>
-        <div id="loadStatus" class="source-status">Выберите рабочий фид — поля источника включатся для его редактирования.</div>
+        <div id="loadStatus" class="source-status">Выберите частоту обновления и сохраните настройки.</div>
         <div class="detected-source" id="detectedSource">
           <div class="detected-card primary"><span>Формат</span><strong id="detectedPlatform">Не загружен</strong></div>
           <div class="detected-card"><span>Источник</span><strong id="detectedProvider">-</strong></div>
           <div class="detected-card"><span>Объекты</span><strong id="detectedCount">0</strong></div>
         </div>
         <div class="project-source-list" id="projectSourceList"></div>
-        <div class="source-schedule-note">Автообновление работает на сервере каждые 12 часов, даже если сервис закрыт в браузере.</div>
+        <div class="source-schedule-note">Для опубликованного фида, загруженного по ссылке, сервер проверяет источник с выбранной частотой, даже когда браузер закрыт. В режиме «Вручную» автоматическая проверка отключена. Файлы XML обновляются вручную.</div>
         <div class="platform-guidance">
           После загрузки сервис определит площадку, покажет состав объектов и оставит исходную версию фида для отката. Работайте сверху вниз: загрузка, выбор объектов, правки, проверка и финальная выгрузка.
         </div>
@@ -5481,7 +5481,7 @@
     let checkedIds = new Set();
     let validated = false;
     let feedErrorPanelActivated = Boolean(currentProject && objects.length);
-    let feedErrorPanelMinimized = false;
+    let feedErrorPanelMinimized = window.matchMedia("(max-width: 700px)").matches;
     let layoutsCache = [];
     let layoutsLoaded = false;
     let brandBadgeDataUrl = "";
@@ -5701,14 +5701,16 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(captureProjectState(currentProject.id))
           });
+          if (!response.ok) console.warn(`Не удалось сохранить состояние проекта: HTTP ${response.status}`);
           return response.ok;
-        } catch {
+        } catch (error) {
+          console.warn("Не удалось сохранить состояние проекта", error);
           return false;
         }
       })();
       projectStateSyncPromise = syncPromise;
       try {
-        await syncPromise;
+        return await syncPromise;
       } finally {
         if (projectStateSyncPromise === syncPromise) projectStateSyncPromise = null;
       }
@@ -5716,6 +5718,7 @@
 
     async function flushProjectStateSync() {
       window.clearTimeout(projectStateSyncTimer);
+      if (projectStateSyncPromise) await projectStateSyncPromise;
       const saved = await persistProjectState();
       if (!saved) showToast("Не удалось сохранить проект на сервере. Проверьте соединение и повторите.");
       return saved;
@@ -6674,9 +6677,9 @@
       if (editor) editor.disabled = !isReady;
       if (note) {
         note.classList.toggle("is-ready", isReady);
-        note.textContent = "Не включено: сначала выберите рабочий фид выше.";
+        note.textContent = source ? "Выберите частоту и сохраните настройки. Для немедленной загрузки используйте кнопку «Обновить» у источника." : isDraft ? "Укажите источник и добавьте фид." : "Сначала выберите рабочий фид или добавьте новый.";
       }
-      if (loadButton) loadButton.textContent = source ? "Сохранить и обновить" : "Добавить источник";
+      if (loadButton) loadButton.textContent = source ? "Сохранить настройки" : "Добавить источник";
       if (importButton) importButton.textContent = source ? "Загрузить XML заново" : "Загрузить XML";
 
       const values = source || (isDraft ? { name: "", url: "", requestedPlatform: "auto", interval: "manual" } : null);
@@ -9343,10 +9346,24 @@ ${photos}
       return response.text();
     }
 
+    async function savePublishedSchedule(source, interval, sourceUrl) {
+      const publishedId = source?.publishedFeedId || feedSlugFromUrl(source?.publishedUrl || "");
+      if (!publishedId) return;
+      const response = await fetch(`/api/feeds/${encodeURIComponent(publishedId)}/schedule`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ interval, ...(sourceUrl ? { sourceUrl } : {}) })
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || `Не удалось сохранить расписание (HTTP ${response.status})`);
+      }
+    }
+
     async function loadFeedFromUrl(sourceId = "") {
       if (loadFeedFromUrl.running) return;
       const input = document.querySelector("#feedUrl");
-      const existingSource = projectSources.find(source => source.id === sourceId);
+      const fromForm = !sourceId;
+      const existingSource = sourceId ? projectSources.find(source => source.id === sourceId) : getActiveSource();
       if (!existingSource && sourceEditorMode !== "create") {
         setLoadStatus("Сначала выберите рабочий фид или нажмите «Добавить фид».", "bad");
         return;
@@ -9359,7 +9376,10 @@ ${photos}
         localStorage.setItem(activeSourceStorageKey, existingSource.id);
         hydrateSourceWorkspace(existingSource.id);
       }
-      const url = (existingSource?.url || input.value).trim();
+      const url = (fromForm ? input.value : existingSource?.url || "").trim();
+      const interval = fromForm ? document.querySelector("#sourceInterval").value : existingSource?.interval || "manual";
+      const name = fromForm ? document.querySelector("#sourceName").value.trim() : existingSource?.name || "";
+      const requestedPlatform = fromForm ? document.querySelector("#sourcePlatform").value : existingSource?.requestedPlatform || "auto";
       if (!url) {
         setLoadStatus("Вставьте ссылку на XML-фид.", "bad");
         return;
@@ -9370,6 +9390,32 @@ ${photos}
         setLoadStatus("Ссылка выглядит некорректно. Нужен полный адрес, например https://site.ru/feed.xml.", "bad");
         return;
       }
+      if (fromForm && existingSource && normalizeFeedUrl(url) === normalizeFeedUrl(existingSource.url) && requestedPlatform === (existingSource.requestedPlatform || existingSource.platform || "auto")) {
+        const button = document.querySelector("#loadUrlBtn");
+        loadFeedFromUrl.running = true;
+        button.disabled = true;
+        setLoadStatus("Сохраняю настройки...");
+        try {
+          await savePublishedSchedule(existingSource, interval);
+          Object.assign(existingSource, { name: name || existingSource.name, interval });
+          saveProjectSources();
+          save();
+          const projectSaved = await flushProjectStateSync();
+          renderAll();
+          if (projectSaved) {
+            setLoadStatus(`Настройки сохранены. Обновление: ${sourceIntervalLabel(interval).toLowerCase()}.`, "ok");
+            showToast("Настройки источника сохранены");
+          } else {
+            setLoadStatus("Не удалось сохранить состояние проекта. Проверьте соединение и повторите сохранение.", "bad");
+          }
+        } catch (error) {
+          setLoadStatus(`Не удалось сохранить настройки: ${error.message}`, "bad");
+        } finally {
+          loadFeedFromUrl.running = false;
+          button.disabled = false;
+        }
+        return;
+      }
       setLoadStatus("Загружаю фид по ссылке...");
       loadFeedFromUrl.running = true;
       document.querySelector("#loadUrlBtn").disabled = true;
@@ -9378,8 +9424,8 @@ ${photos}
       try {
         const text = await fetchFeedXmlByUrl(url);
         const parsed = parseXmlFile(text, url);
-        const requestedPlatform = existingSource?.requestedPlatform || document.querySelector("#sourcePlatform").value;
         if (!parsed.objects.length) throw new Error("В XML не найдено объектов");
+        if (fromForm) await savePublishedSchedule(existingSource, interval, url);
         const id = existingSource?.id || crypto.randomUUID();
         activePlatform = parsed.platform;
         activeMonitorPlatform = parsed.platform;
@@ -9425,11 +9471,11 @@ ${photos}
         const sourceRecord = {
           ...existingSource,
           id,
-          name: existingSource?.name || document.querySelector("#sourceName").value.trim() || platformProfiles[parsed.platform].name,
+          name: name || platformProfiles[parsed.platform].name,
           url,
           platform: parsed.platform,
           requestedPlatform,
-          interval: existingSource?.interval || document.querySelector("#sourceInterval").value,
+          interval,
           objectCount: parsed.objects.length,
           updatedAt: new Date().toISOString(),
           error: ""
@@ -9447,7 +9493,7 @@ ${photos}
         document.querySelector("#feedName").value = appState.feedName;
         save();
         feedErrorPanelActivated = true;
-        feedErrorPanelMinimized = false;
+        feedErrorPanelMinimized = window.matchMedia("(max-width: 700px)").matches;
         renderAll();
         const correction = requestedPlatform !== "auto" && requestedPlatform !== parsed.platform ? ` Выбранный тип скорректирован на ${platformProfiles[parsed.platform].name}.` : "";
         setLoadStatus(`Источник синхронизирован. Определено: ${platformProfiles[activePlatform].name}. Получено квартир: ${parsed.objects.length}.${correction}`, "ok");
@@ -9464,14 +9510,15 @@ ${photos}
         loadFeedFromUrl.running = false;
         document.querySelector("#loadUrlBtn").disabled = false;
         document.querySelector("#loadUrlBtn").classList.remove("loading");
-        document.querySelector("#loadUrlBtn").textContent = getActiveSource() ? "Сохранить и обновить" : "Добавить источник";
+        document.querySelector("#loadUrlBtn").textContent = getActiveSource() ? "Сохранить настройки" : "Добавить источник";
       }
     }
 
     async function syncDueProjectSource() {
-      if (!currentProject || !hasActiveSource() || document.hidden || loadFeedFromUrl.running) return;
+      if (!currentProject || !hasActiveSource() || document.hidden || loadFeedFromUrl.running || document.querySelector('#sourceEditorFields')?.contains(document.activeElement)) return;
       const now = Date.now();
       const due = getActiveSource();
+      if (due?.publishedFeedId || due?.publishedUrl) return;
       if (due?.interval === "manual" || now - new Date(due?.updatedAt || 0).getTime() < Number(due?.interval || 0) * 60 * 1000) return;
       if (due) await loadFeedFromUrl(due.id);
     }
@@ -9636,6 +9683,7 @@ ${photos}
         projectId: currentProject?.id || "",
         sourceUrl,
         sourceType,
+        syncInterval: getActiveSource()?.interval || "manual",
         xml,
         objectCount,
         name: name || `${platformProfiles[platform]?.name || platform} • ${objectCount} объектов`,
@@ -10324,7 +10372,7 @@ ${photos}
         document.querySelector("#feedName").value = appState.feedName;
         save();
         feedErrorPanelActivated = true;
-        feedErrorPanelMinimized = false;
+        feedErrorPanelMinimized = window.matchMedia("(max-width: 700px)").matches;
         renderAll();
         showToast(`Файл добавлен: ${next.length} квартир`);
       } catch (error) {
