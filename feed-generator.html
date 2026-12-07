@@ -4558,6 +4558,13 @@
     .object-filter-panel input, .object-filter-panel select { border-radius:7px; }
     .table-wrap th, .table-wrap td { font-variant-numeric:tabular-nums; }
     .project-entry:hover { background:#f7f7f7; }
+    .source-list-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:22px; }
+    .source-list-heading h2 { margin:0; font-size:20px; letter-spacing:-.02em; }
+    .source-list-heading p { margin:7px 0 0; color:#666; font-size:13px; line-height:1.5; }
+    .source-list-heading button { flex-shrink:0; min-height:42px; }
+    .source-list-view .project-source-list { margin-top:0; }
+    .source-back { margin-bottom:18px; min-height:40px; }
+    .source-picker { display:none; }
     @media (max-width:1400px) and (min-width:1121px) {
       .source-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .source-grid > #loadUrlBtn { grid-column:auto; }
@@ -4571,6 +4578,8 @@
       .source-record .source-actions { justify-content:flex-start; flex-wrap:wrap; }
     }
     @media (max-width:720px) {
+      .source-list-heading { align-items:stretch; flex-direction:column; }
+      .source-list-heading button { align-self:flex-start; }
       .sidebar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 6px; align-items:center; }
       .sidebar .brand { grid-column:1; grid-row:1; width:auto; min-width:0; }
       .sidebar .logout-btn { grid-column:2; grid-row:1; justify-self:end; width:auto; padding:10px 12px; }
@@ -4672,6 +4681,16 @@
       <dialog id="projectDialog"><form id="projectForm"><h2>Новый проект</h2><p>Объедините источник, настройки и результат в одном пространстве.</p><label for="projectName">Название проекта</label><input id="projectName" required maxlength="100" placeholder="Например, ЖК Речной"><div class="actions"><button type="button" id="cancelProject">Отмена</button><button class="primary">Создать проект</button></div></form></dialog>
       <section class="source-panel" data-page="source">
         <h2 class="panel-title">Подключённые источники</h2>
+        <div id="sourceListView" class="source-list-view">
+          <div class="source-list-heading">
+            <div><h2>Фиды проекта</h2><p>Выберите фид для работы или добавьте новый.</p></div>
+            <button id="newSourceBtn" class="primary" type="button">Добавить фид</button>
+          </div>
+          <div class="project-source-list" id="projectSourceList"></div>
+          <div class="source-schedule-note">Для опубликованного фида, загруженного по ссылке, сервер проверяет источник с выбранной частотой, даже когда браузер закрыт. В режиме «Вручную» автоматическая проверка отключена. Файлы XML обновляются вручную.</div>
+        </div>
+        <div id="sourceFormView" hidden>
+        <button class="source-back" id="sourceBackBtn" type="button">← Все фиды</button>
         <section class="source-workspace" aria-labelledby="activeSourceHeading">
           <div class="source-workspace-head">
             <div>
@@ -4683,7 +4702,6 @@
               <select id="activeSourceSelect" aria-describedby="activeSourceHint">
                 <option value="">Выберите фид для работы</option>
               </select>
-              <button id="newSourceBtn" type="button">Добавить фид</button>
             </div>
           </div>
           <p id="activeSourceHint" class="source-workspace-hint">Сначала выберите фид из списка или добавьте новый.</p>
@@ -4722,10 +4740,10 @@
           <div class="detected-card"><span>Источник</span><strong id="detectedProvider">-</strong></div>
           <div class="detected-card"><span>Объекты</span><strong id="detectedCount">0</strong></div>
         </div>
-        <div class="project-source-list" id="projectSourceList"></div>
         <div class="source-schedule-note">Для опубликованного фида, загруженного по ссылке, сервер проверяет источник с выбранной частотой, даже когда браузер закрыт. В режиме «Вручную» автоматическая проверка отключена. Файлы XML обновляются вручную.</div>
         <div class="platform-guidance">
           После загрузки сервис определит площадку, покажет состав объектов и оставит исходную версию фида для отката. Работайте сверху вниз: загрузка, выбор объектов, правки, проверка и финальная выгрузка.
+        </div>
         </div>
       </section>
 
@@ -5551,6 +5569,8 @@
     let activeSourceId = localStorage.getItem(activeSourceStorageKey) || "";
     let sourceSelectionAcknowledged = false;
     let sourceEditorMode = activeSourceId ? "edit" : "";
+    let sourceFormOpen = false;
+    let sourceBeforeDraft = "";
     const legacyPublishedSourceUrl = "https://feeds.sozdateli.ru/f/https-pb19924-profitbase-ru-export-avito-02e9e7c3e7cf0a68cbcfefdb04a6fa26-scheme.php";
     const canonicalProfitbaseSourceUrl = "https://pb19924.profitbase.ru/export/avito/02e9e7c3e7cf0a68cbcfefdb04a6fa26?scheme=https";
     let migratedLegacySourceId = "";
@@ -6114,6 +6134,7 @@
 
     function activateSource(sourceId) {
       if (!projectSources.some(source => source.id === sourceId)) return;
+      sourceFormOpen = true;
       if (hasActiveSource()) persistActiveSourceWorkspace();
       activeSourceId = sourceId;
       sourceEditorMode = "edit";
@@ -6138,6 +6159,8 @@
     }
 
     function startNewSourceDraft() {
+      sourceFormOpen = true;
+      sourceBeforeDraft = activeSourceId;
       if (hasActiveSource()) persistActiveSourceWorkspace();
       activeSourceId = "";
       sourceEditorMode = "create";
@@ -6149,6 +6172,15 @@
       renderAll();
       document.querySelector("#sourceName")?.focus();
       setLoadStatus("Новый фид: заполните поля и нажмите «Добавить источник».");
+    }
+
+    function showSourceList() {
+      if (sourceEditorMode === "create" && sourceBeforeDraft && projectSources.some(source => source.id === sourceBeforeDraft)) {
+        activateSource(sourceBeforeDraft);
+      }
+      sourceBeforeDraft = "";
+      sourceFormOpen = false;
+      renderPage();
     }
 
     function loadChangeLog() {
@@ -6844,6 +6876,8 @@
       const previousPage = shell.dataset.activePage || "";
       const pageChanged = previousPage !== activePage;
       shell.dataset.activePage = activePage;
+      document.querySelector("#sourceListView").hidden = sourceFormOpen;
+      document.querySelector("#sourceFormView").hidden = !sourceFormOpen;
       shell.classList.toggle("feeds-mode", activePage !== "apartments");
       shell.classList.toggle("validator-mode", activePage === "validator");
       shell.classList.toggle("project-list-mode", activePage === "projects");
@@ -10280,6 +10314,9 @@ ${photos}
     document.querySelector(".sidebar").addEventListener("click", event => {
       const item = event.target.closest("[data-nav]");
       if (!item) return;
+      if (item.dataset.nav === "source") {
+        showSourceList();
+      }
       switchPage(item.dataset.nav);
     });
     document.querySelector("#runValidatorBtn")?.addEventListener("click", () => {
@@ -10374,6 +10411,10 @@ ${photos}
       else clearActiveSourceSelection();
     });
     document.querySelector("#newSourceBtn").addEventListener("click", startNewSourceDraft);
+    document.querySelector("#sourceBackBtn").addEventListener("click", () => {
+      showSourceList();
+      document.querySelector("#newSourceBtn").focus();
+    });
     document.querySelector("#fileInput").addEventListener("change", async event => {
       const file = event.target.files[0];
       if (!file) return;
