@@ -4444,6 +4444,7 @@
     .source-record.is-selected { border-color:#171717; background:#f4f4f4; }
     .source-record strong, .source-record small { display:block; }
     .source-record small { margin-top:4px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .source-record .source-frequency { white-space:normal; overflow:visible; }
     .source-record .source-field-label { display:block; margin-bottom:5px; color:#737373; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
     .source-record a { display:block; max-width:100%; margin-top:4px; color:inherit; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .source-record a:hover { color:#000; }
@@ -4564,7 +4565,11 @@
     .source-list-heading button { flex-shrink:0; min-height:42px; }
     .source-list-view .project-source-list { margin-top:0; }
     .source-back { margin-bottom:18px; min-height:40px; }
-    .source-picker { display:none; }
+    .source-picker { grid-template-columns:minmax(220px,1fr); }
+    .source-list-status { margin:12px 0 0; color:#555; font-size:13px; line-height:1.5; }
+    .source-list-status:empty { display:none; }
+    .source-list-status.bad { color:#a1251b; }
+    .source-links a, .source-record a { white-space:normal; overflow-wrap:anywhere; overflow:visible; }
     @media (max-width:1400px) and (min-width:1121px) {
       .source-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .source-grid > #loadUrlBtn { grid-column:auto; }
@@ -4687,6 +4692,7 @@
             <button id="newSourceBtn" class="primary" type="button">Добавить фид</button>
           </div>
           <div class="project-source-list" id="projectSourceList"></div>
+          <div class="source-list-status" id="sourceListStatus" role="status" aria-live="polite"></div>
           <div class="source-schedule-note">Для опубликованного фида, загруженного по ссылке, сервер проверяет источник с выбранной частотой, даже когда браузер закрыт. В режиме «Вручную» автоматическая проверка отключена. Файлы XML обновляются вручную.</div>
         </div>
         <div id="sourceFormView" hidden>
@@ -5629,6 +5635,7 @@
       appShell.hidden = false;
       if (hasActiveSource()) hydrateSourceWorkspace(activeSourceId);
       renderAll();
+      restoreSourcePublishedLinks();
       appInitialized = true;
     }
 
@@ -6720,6 +6727,48 @@
       localStorage.setItem(projectSourcesStorageKey, JSON.stringify(projectSources));
     }
 
+    function publishedUrlForSource(source) {
+      return String(source?.publishedUrl || sourceWorkspaces[source?.id]?.generatedLink || "").trim();
+    }
+
+    async function restoreSourcePublishedLinks() {
+      if (!currentProject || !projectSources.some(source => !publishedUrlForSource(source))) return;
+      try {
+        const response = await fetch("/api/feeds", { credentials: "same-origin", cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        const feeds = Array.isArray(data.feeds) ? data.feeds : [];
+        let changed = false;
+        for (const source of projectSources) {
+          if (publishedUrlForSource(source) || !source.url) continue;
+          const matches = feeds.filter(feed => String(feed.projectId || "") === String(currentProject.id)
+            && normalizeFeedUrl(feed.sourceUrl) === normalizeFeedUrl(source.url));
+          if (matches.length !== 1 || !matches[0].url) continue;
+          source.publishedUrl = matches[0].url;
+          source.publishedFeedId = matches[0].slug || feedSlugFromUrl(matches[0].url);
+          if (sourceWorkspaces[source.id]) {
+            sourceWorkspaces[source.id].generatedLink = source.publishedUrl;
+            sourceWorkspaces[source.id].generatedFeedId = source.publishedFeedId;
+          }
+          if (source.id === activeSourceId) {
+            appState.generatedLink = source.publishedUrl;
+            appState.generatedFeedId = source.publishedFeedId;
+          }
+          changed = true;
+        }
+        if (changed) {
+          localStorage.setItem(sourceWorkspacesStorageKey, JSON.stringify(sourceWorkspaces));
+          saveProjectSources();
+          renderGeneratedLink();
+          renderSourceWorkspace();
+          renderProjectSources();
+          scheduleProjectStateSync();
+        }
+      } catch {
+        // Existing local source data remains available if the feed index is unreachable.
+      }
+    }
+
     function sourceIntervalLabel(value) {
       return ({ manual: "Вручную", 60: "Каждый час", 180: "Каждые 3 часа", 360: "Каждые 6 часов", 720: "Каждые 12 часов", 1440: "Каждые сутки" })[value] || "Вручную";
     }
@@ -6779,7 +6828,7 @@
         sourceUrl.textContent = source.url;
         sourceUrl.title = source.url;
       }
-      const publicUrl = source?.publishedUrl || "";
+      const publicUrl = publishedUrlForSource(source);
       if (publishedUrl && publishedEmpty) {
         publishedUrl.hidden = !publicUrl;
         publishedEmpty.hidden = Boolean(publicUrl);
@@ -6799,17 +6848,17 @@
         const updated = source.updatedAt ? new Date(source.updatedAt).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "Ещё не обновлялся";
         const selected = source.id === activeSourceId;
         const sourceUrl = String(source.url || "").trim();
-        const publishedUrl = String(source.publishedUrl || "").trim();
+        const publishedUrl = publishedUrlForSource(source);
         const linkMarkup = (url, emptyLabel) => /^https?:\/\//i.test(url)
           ? `<a href="${escapeXml(url)}" target="_blank" rel="noreferrer" title="${escapeXml(url)}">${escapeXml(url)}</a>`
           : `<small>${escapeXml(emptyLabel)}</small>`;
         return `<article class="source-record ${selected ? "is-selected" : ""}">
           <div><span class="source-field-label">Исходная ссылка</span><strong>${escapeXml(source.name || platform)}</strong>${linkMarkup(sourceUrl, "Источник не указан")}</div>
-          <div><span class="source-field-label">Формат</span><strong>${platform}</strong><small>${source.objectCount || 0} квартир · ${sourceIntervalLabel(source.interval)}</small></div>
+          <div><span class="source-field-label">Формат</span><strong>${platform}</strong><small class="source-frequency">${source.objectCount || 0} квартир · Обновление: ${sourceIntervalLabel(source.interval).toLowerCase()}</small></div>
           <div><span class="source-field-label">Постоянная ссылка</span>${linkMarkup(publishedUrl, "Ещё не опубликована")}</div>
           <span class="source-health">${source.error ? "Ошибка" : "Работает"}</span>
           <span><small>${escapeXml(source.error || updated)}</small></span>
-          <div class="source-actions"><button type="button" data-source-select="${source.id}" aria-pressed="${selected}">${selected ? "Выбран" : "Выбрать"}</button><button type="button" data-source-sync="${source.id}">Обновить</button><button type="button" data-source-remove="${source.id}" aria-label="Удалить источник">Удалить</button></div>
+          <div class="source-actions"><button type="button" data-source-select="${source.id}" aria-pressed="${selected}">${selected ? "Настройки" : "Выбрать"}</button><button type="button" data-source-sync="${source.id}">Обновить</button><button type="button" data-source-remove="${source.id}" aria-label="Удалить источник">Удалить</button></div>
         </article>`;
       }).join("") || `<div class="source-empty">Источников пока нет. Добавьте первую ссылку или загрузите XML-файл.</div>`;
     }
@@ -9254,6 +9303,11 @@ ${photos}
       const node = document.querySelector("#loadStatus");
       node.textContent = message;
       node.className = `source-status ${type}`;
+      const listStatus = document.querySelector("#sourceListStatus");
+      if (listStatus && !sourceFormOpen) {
+        listStatus.textContent = message;
+        listStatus.className = `source-list-status ${type}`;
+      }
     }
 
     function showToast(message) {
