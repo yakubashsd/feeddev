@@ -4549,7 +4549,7 @@
     .source-grid { grid-template-columns:minmax(150px, 1fr) minmax(240px, 2fr) minmax(190px, 1fr) minmax(150px, .75fr); gap:12px; }
     .source-grid > .field { min-width:0; }
     .source-grid > button { justify-self:start; }
-    .source-grid > #loadUrlBtn { grid-column:1 / 3; }
+    .source-grid > #loadUrlBtn { grid-column:1; }
     .source-record { grid-template-columns:minmax(130px,1fr) minmax(105px,.7fr) minmax(170px,1.3fr) minmax(70px,.5fr) minmax(80px,.6fr) auto; gap:12px; }
     .source-record > div { min-width:0; }
     .source-record.is-selected { background:#fafafa; }
@@ -4571,11 +4571,17 @@
       .source-record .source-actions { justify-content:flex-start; flex-wrap:wrap; }
     }
     @media (max-width:720px) {
+      .sidebar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 6px; align-items:center; }
+      .sidebar .brand { grid-column:1; grid-row:1; width:auto; min-width:0; }
+      .sidebar .logout-btn { grid-column:2; grid-row:1; justify-self:end; width:auto; padding:10px 12px; }
+      .sidebar .nav-item { width:100%; min-width:0; min-height:44px; }
       .source-workspace { padding:16px; }
       .source-grid, .source-record { grid-template-columns:minmax(0,1fr); }
       .source-grid > button { justify-self:stretch; }
       .source-picker { min-width:0; }
-      .nav-item { flex:1 1 140px; }
+      .source-grid input, .source-grid select, .source-picker select { font-size:16px; }
+      .feed-error-popover.minimized .feed-error-title span { display:none; }
+      .feed-error-popover.minimized .feed-error-head { min-height:44px; }
     }
   </style>
 </head>
@@ -6860,6 +6866,8 @@
         const state = stepIndex < 0 ? "" : stepIndex < activeStepIndex ? "done" : stepIndex === activeStepIndex ? "active" : "todo";
         const unavailable = pageRequiresActiveSource(item.dataset.nav) && !hasActiveSource();
         item.classList.toggle("active", item.dataset.nav === activePage);
+        if (item.dataset.nav === activePage) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
         item.disabled = unavailable;
         item.setAttribute("aria-disabled", String(unavailable));
         item.title = unavailable ? "Сначала выберите рабочий фид в разделе «Источники»" : "";
