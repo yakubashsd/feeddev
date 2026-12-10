@@ -4444,7 +4444,6 @@
     .source-record.is-selected { border-color:#171717; background:#f4f4f4; }
     .source-record strong, .source-record small { display:block; }
     .source-record small { margin-top:4px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .source-record .source-frequency { white-space:normal; overflow:visible; }
     .source-record .source-field-label { display:block; margin-bottom:5px; color:#737373; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
     .source-record a { display:block; max-width:100%; margin-top:4px; color:inherit; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .source-record a:hover { color:#000; }
@@ -4538,100 +4537,6 @@
       .feed-error-popover { right:14px; bottom:14px; width:min(360px,calc(100vw - 28px)); }
       .feed-error-body { max-height:250px; }
     }
-    /* A quieter, more usable workspace for day-to-day feed management. */
-    .nav-item[data-nav]::before { display:none; }
-    .nav-item.active { transform:none; }
-    .nav-item { min-height:42px; }
-    .main { min-width:0; }
-    .source-panel, .feeds-panel, .layouts-panel, .publish-panel, .quality-panel, .table-wrap { min-width:0; }
-    .source-workspace { background:#fafafa; padding:20px; }
-    .source-workspace-hint { color:#555; }
-    .source-links { gap:16px; }
-    .source-grid { grid-template-columns:minmax(150px, 1fr) minmax(240px, 2fr) minmax(190px, 1fr) minmax(150px, .75fr); gap:12px; }
-    .source-grid > .field { min-width:0; }
-    .source-grid > button { justify-self:start; }
-    .source-grid > #loadUrlBtn { grid-column:1; }
-    .source-record { grid-template-columns:minmax(130px,1fr) minmax(105px,.7fr) minmax(170px,1.3fr) minmax(70px,.5fr) minmax(80px,.6fr) auto; gap:12px; }
-    .source-record > div { min-width:0; }
-    .source-record.is-selected { background:#fafafa; }
-    .source-schedule-note { font-size:12px; line-height:1.55; }
-    .object-filter-panel { background:#fafafa; }
-    .object-filter-panel input, .object-filter-panel select { border-radius:7px; }
-    .table-wrap th, .table-wrap td { font-variant-numeric:tabular-nums; }
-    .project-entry:hover { background:#f7f7f7; }
-    .source-list-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:22px; }
-    .source-list-heading h2 { margin:0; font-size:20px; letter-spacing:-.02em; }
-    .source-list-heading p { margin:7px 0 0; color:#666; font-size:13px; line-height:1.5; }
-    .source-list-heading button { flex-shrink:0; min-height:42px; }
-    .source-list-view .project-source-list { margin-top:0; }
-    .source-back { margin-bottom:18px; min-height:40px; }
-    .source-picker { grid-template-columns:minmax(220px,1fr); }
-    .source-list-status { margin:12px 0 0; color:#555; font-size:13px; line-height:1.5; }
-    .source-list-status:empty { display:none; }
-    .source-list-status.bad { color:#a1251b; }
-    .source-links a, .source-record a { white-space:normal; overflow-wrap:anywhere; overflow:visible; }
-    /* Feed directory: name, publication, schedule and actions remain visible together. */
-    .source-list-heading { margin:0 0 24px; align-items:flex-start; }
-    .source-list-heading h2 { font-size:20px; font-weight:650; }
-    .source-list-heading p { max-width:540px; }
-    .source-list-view .project-source-list { gap:0; border-top:1px solid #e5e5e5; }
-    .source-record, .source-record.is-selected {
-      grid-template-columns:minmax(170px,1.1fr) minmax(200px,1.35fr) minmax(140px,.8fr) auto;
-      gap:24px; align-items:start; padding:22px 4px; border:0; border-bottom:1px solid #e5e5e5;
-      border-radius:0; background:#fff;
-    }
-    .source-record:hover { background:#fafafa; }
-    .source-record .source-field-label { font-size:12px; font-weight:500; text-transform:none; letter-spacing:0; color:#666; }
-    .source-record .source-identity strong { font-size:16px; line-height:1.35; }
-    .source-record .source-identity small, .source-record .source-schedule small { font-size:12px; line-height:1.55; white-space:normal; }
-    .source-record .source-state { display:inline-block; margin-top:8px; font-size:12px; font-weight:600; color:#444; }
-    .source-record .source-state.is-error { color:#a1251b; }
-    .source-record .source-publication a { font-size:13px; line-height:1.45; text-underline-offset:3px; }
-    .source-record .source-actions { flex-wrap:wrap; justify-content:flex-end; max-width:240px; }
-    .source-record .source-actions button { min-height:38px; }
-    .source-record .source-actions button:first-child[aria-pressed="true"] { background:#171717; color:#fff; }
-    .source-record .source-actions button[data-source-remove] { color:#842a25; }
-    .source-schedule-note { max-width:780px; margin-top:18px; }
-    .source-settings-heading { margin:25px 0 16px; font-size:16px; font-weight:650; }
-    @media (max-width:1400px) and (min-width:1121px) {
-      .source-record, .source-record.is-selected { grid-template-columns:minmax(150px,1fr) minmax(180px,1.2fr) minmax(130px,.8fr); }
-      .source-record .source-actions { grid-column:1 / -1; max-width:none; justify-content:flex-start; }
-    }
-    @media (max-width:1120px) {
-      .source-record, .source-record.is-selected { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .source-record .source-actions { max-width:none; justify-content:flex-start; }
-    }
-    @media (max-width:720px) {
-      .source-record, .source-record.is-selected { grid-template-columns:minmax(0,1fr); gap:15px; padding:20px 0; }
-      .source-record .source-actions { grid-column:auto; }
-    }
-    @media (max-width:1400px) and (min-width:1121px) {
-      .source-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .source-grid > #loadUrlBtn { grid-column:auto; }
-      .source-record { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .source-record .source-actions { justify-content:flex-start; flex-wrap:wrap; }
-    }
-    @media (max-width:1120px) {
-      .source-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .source-grid > #loadUrlBtn { grid-column:auto; }
-      .source-record { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .source-record .source-actions { justify-content:flex-start; flex-wrap:wrap; }
-    }
-    @media (max-width:720px) {
-      .source-list-heading { align-items:stretch; flex-direction:column; }
-      .source-list-heading button { align-self:flex-start; }
-      .sidebar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 6px; align-items:center; }
-      .sidebar .brand { grid-column:1; grid-row:1; width:auto; min-width:0; }
-      .sidebar .logout-btn { grid-column:2; grid-row:1; justify-self:end; width:auto; padding:10px 12px; }
-      .sidebar .nav-item { width:100%; min-width:0; min-height:44px; }
-      .source-workspace { padding:16px; }
-      .source-grid, .source-record { grid-template-columns:minmax(0,1fr); }
-      .source-grid > button { justify-self:stretch; }
-      .source-picker { min-width:0; }
-      .source-grid input, .source-grid select, .source-picker select { font-size:16px; }
-      .feed-error-popover.minimized .feed-error-title span { display:none; }
-      .feed-error-popover.minimized .feed-error-head { min-height:44px; }
-    }
   </style>
 </head>
 <body>
@@ -4721,17 +4626,6 @@
       <dialog id="projectDialog"><form id="projectForm"><h2>Новый проект</h2><p>Объедините источник, настройки и результат в одном пространстве.</p><label for="projectName">Название проекта</label><input id="projectName" required maxlength="100" placeholder="Например, ЖК Речной"><div class="actions"><button type="button" id="cancelProject">Отмена</button><button class="primary">Создать проект</button></div></form></dialog>
       <section class="source-panel" data-page="source">
         <h2 class="panel-title">Подключённые источники</h2>
-        <div id="sourceListView" class="source-list-view">
-          <div class="source-list-heading">
-            <div><h2>Фиды проекта</h2><p>Выберите фид для работы. Здесь же можно проверить ссылку и частоту обновления.</p></div>
-            <button id="newSourceBtn" class="primary" type="button">Добавить фид</button>
-          </div>
-          <div class="project-source-list" id="projectSourceList"></div>
-          <div class="source-list-status" id="sourceListStatus" role="status" aria-live="polite"></div>
-          <div class="source-schedule-note">Для опубликованного фида, загруженного по ссылке, сервер проверяет источник с выбранной частотой, даже когда браузер закрыт. В режиме «Вручную» автоматическая проверка отключена. Файлы XML обновляются вручную.</div>
-        </div>
-        <div id="sourceFormView" hidden>
-        <button class="source-back" id="sourceBackBtn" type="button">← Все фиды</button>
         <section class="source-workspace" aria-labelledby="activeSourceHeading">
           <div class="source-workspace-head">
             <div>
@@ -4743,6 +4637,7 @@
               <select id="activeSourceSelect" aria-describedby="activeSourceHint">
                 <option value="">Выберите фид для работы</option>
               </select>
+              <button id="newSourceBtn" type="button">Добавить фид</button>
             </div>
           </div>
           <p id="activeSourceHint" class="source-workspace-hint">Сначала выберите фид из списка или добавьте новый.</p>
@@ -4752,7 +4647,6 @@
           </div>
         </section>
         <div class="source-editor-note" id="sourceEditorNote" role="status">Не включено: сначала выберите рабочий фид выше.</div>
-        <h3 class="source-settings-heading">Настройки источника</h3>
         <fieldset class="source-editor-fields" id="sourceEditorFields" disabled>
         <div class="source-grid">
           <div class="field">
@@ -4776,16 +4670,16 @@
           <input id="fileInput" class="file-input" type="file" accept=".json,.xml,.csv,text/xml,application/xml,application/json,text/csv">
         </div>
         </fieldset>
-        <div id="loadStatus" class="source-status">Выберите частоту обновления и сохраните настройки.</div>
+        <div id="loadStatus" class="source-status">Выберите рабочий фид — поля источника включатся для его редактирования.</div>
         <div class="detected-source" id="detectedSource">
           <div class="detected-card primary"><span>Формат</span><strong id="detectedPlatform">Не загружен</strong></div>
           <div class="detected-card"><span>Источник</span><strong id="detectedProvider">-</strong></div>
           <div class="detected-card"><span>Объекты</span><strong id="detectedCount">0</strong></div>
         </div>
-        <div class="source-schedule-note">Для опубликованного фида, загруженного по ссылке, сервер проверяет источник с выбранной частотой, даже когда браузер закрыт. В режиме «Вручную» автоматическая проверка отключена. Файлы XML обновляются вручную.</div>
+        <div class="project-source-list" id="projectSourceList"></div>
+        <div class="source-schedule-note">Для опубликованного фида сервер проверяет источник с выбранной частотой. В режиме «Вручную» автообновление отключено.</div>
         <div class="platform-guidance">
           После загрузки сервис определит площадку, покажет состав объектов и оставит исходную версию фида для отката. Работайте сверху вниз: загрузка, выбор объектов, правки, проверка и финальная выгрузка.
-        </div>
         </div>
       </section>
 
@@ -5611,8 +5505,6 @@
     let activeSourceId = localStorage.getItem(activeSourceStorageKey) || "";
     let sourceSelectionAcknowledged = false;
     let sourceEditorMode = activeSourceId ? "edit" : "";
-    let sourceFormOpen = false;
-    let sourceBeforeDraft = "";
     const legacyPublishedSourceUrl = "https://feeds.sozdateli.ru/f/https-pb19924-profitbase-ru-export-avito-02e9e7c3e7cf0a68cbcfefdb04a6fa26-scheme.php";
     const canonicalProfitbaseSourceUrl = "https://pb19924.profitbase.ru/export/avito/02e9e7c3e7cf0a68cbcfefdb04a6fa26?scheme=https";
     let migratedLegacySourceId = "";
@@ -6178,7 +6070,6 @@
 
     function activateSource(sourceId) {
       if (!projectSources.some(source => source.id === sourceId)) return;
-      sourceFormOpen = true;
       if (hasActiveSource()) persistActiveSourceWorkspace();
       activeSourceId = sourceId;
       sourceEditorMode = "edit";
@@ -6203,8 +6094,6 @@
     }
 
     function startNewSourceDraft() {
-      sourceFormOpen = true;
-      sourceBeforeDraft = activeSourceId;
       if (hasActiveSource()) persistActiveSourceWorkspace();
       activeSourceId = "";
       sourceEditorMode = "create";
@@ -6216,15 +6105,6 @@
       renderAll();
       document.querySelector("#sourceName")?.focus();
       setLoadStatus("Новый фид: заполните поля и нажмите «Добавить источник».");
-    }
-
-    function showSourceList() {
-      if (sourceEditorMode === "create" && sourceBeforeDraft && projectSources.some(source => source.id === sourceBeforeDraft)) {
-        activateSource(sourceBeforeDraft);
-      }
-      sourceBeforeDraft = "";
-      sourceFormOpen = false;
-      renderPage();
     }
 
     function loadChangeLog() {
@@ -6890,10 +6770,12 @@
           ? `<a href="${escapeXml(url)}" target="_blank" rel="noreferrer" title="${escapeXml(url)}">${escapeXml(url)}</a>`
           : `<small>${escapeXml(emptyLabel)}</small>`;
         return `<article class="source-record ${selected ? "is-selected" : ""}">
-          <div class="source-identity"><strong>${escapeXml(source.name || platform)}</strong><small>${escapeXml(platform)} · ${source.objectCount || 0} ${pluralRu(Number(source.objectCount) || 0, "квартира", "квартиры", "квартир")}</small><span class="source-state ${source.error ? "is-error" : ""}">${source.error ? "Ошибка обновления" : selected ? "Рабочий фид" : "Доступен для работы"}</span></div>
-          <div class="source-publication"><span class="source-field-label">Постоянная ссылка</span>${linkMarkup(publishedUrl, "Ещё не опубликована")}<span class="source-field-label" style="margin-top:12px">Исходный фид</span>${linkMarkup(sourceUrl, "Источник не указан")}</div>
-          <div class="source-schedule"><span class="source-field-label">Обновление</span><strong>${escapeXml(sourceIntervalLabel(source.interval))}</strong><small>${source.error ? escapeXml(source.error) : `Последняя загрузка: ${escapeXml(updated)}`}</small></div>
-          <div class="source-actions"><button type="button" data-source-select="${source.id}">${selected ? "Открыть настройки" : "Выбрать фид"}</button><button type="button" data-source-sync="${source.id}">Обновить</button><button type="button" data-source-remove="${source.id}" aria-label="Удалить источник">Удалить</button></div>
+          <div><span class="source-field-label">Исходная ссылка</span><strong>${escapeXml(source.name || platform)}</strong>${linkMarkup(sourceUrl, "Источник не указан")}</div>
+          <div><span class="source-field-label">Формат</span><strong>${platform}</strong><small>${source.objectCount || 0} квартир · ${sourceIntervalLabel(source.interval)}</small></div>
+          <div><span class="source-field-label">Постоянная ссылка</span>${linkMarkup(publishedUrl, "Ещё не опубликована")}</div>
+          <span class="source-health">${source.error ? "Ошибка" : "Работает"}</span>
+          <span><small>${escapeXml(source.error || updated)}</small></span>
+          <div class="source-actions"><button type="button" data-source-select="${source.id}" aria-pressed="${selected}">${selected ? "Выбран" : "Выбрать"}</button><button type="button" data-source-sync="${source.id}">Обновить</button><button type="button" data-source-remove="${source.id}" aria-label="Удалить источник">Удалить</button></div>
         </article>`;
       }).join("") || `<div class="source-empty">Источников пока нет. Добавьте первую ссылку или загрузите XML-файл.</div>`;
     }
@@ -6960,8 +6842,6 @@
       const previousPage = shell.dataset.activePage || "";
       const pageChanged = previousPage !== activePage;
       shell.dataset.activePage = activePage;
-      document.querySelector("#sourceListView").hidden = sourceFormOpen;
-      document.querySelector("#sourceFormView").hidden = !sourceFormOpen;
       shell.classList.toggle("feeds-mode", activePage !== "apartments");
       shell.classList.toggle("validator-mode", activePage === "validator");
       shell.classList.toggle("project-list-mode", activePage === "projects");
@@ -9362,11 +9242,7 @@ ${photos}
       const node = document.querySelector("#loadStatus");
       node.textContent = message;
       node.className = `source-status ${type}`;
-      const listStatus = document.querySelector("#sourceListStatus");
-      if (listStatus && !sourceFormOpen) {
-        listStatus.textContent = message;
-        listStatus.className = `source-list-status ${type}`;
-      }
+
     }
 
     function showToast(message) {
@@ -10426,9 +10302,6 @@ ${photos}
     document.querySelector(".sidebar").addEventListener("click", event => {
       const item = event.target.closest("[data-nav]");
       if (!item) return;
-      if (item.dataset.nav === "source") {
-        showSourceList();
-      }
       switchPage(item.dataset.nav);
     });
     document.querySelector("#runValidatorBtn")?.addEventListener("click", () => {
@@ -10523,10 +10396,6 @@ ${photos}
       else clearActiveSourceSelection();
     });
     document.querySelector("#newSourceBtn").addEventListener("click", startNewSourceDraft);
-    document.querySelector("#sourceBackBtn").addEventListener("click", () => {
-      showSourceList();
-      document.querySelector("#newSourceBtn").focus();
-    });
     document.querySelector("#fileInput").addEventListener("change", async event => {
       const file = event.target.files[0];
       if (!file) return;
