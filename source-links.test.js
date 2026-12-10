@@ -8,7 +8,7 @@ const code = html.slice(html.indexOf("    function publishedUrlForSource("), htm
 
 function context(sources, workspaces, feeds) {
   const state = {
-    projectSources: sources, sourceWorkspaces: workspaces, currentProject: { id: "project-a" },
+    projectSources: sources, sourceWorkspaces: workspaces, currentProject: { id: "project-a" }, runtimeMode: "internal",
     activeSourceId: "", appState: {}, sourceWorkspacesStorageKey: "workspaces",
     localStorage: { setItem() {} }, saveProjectSources() {}, renderGeneratedLink() {},
     renderSourceWorkspace() {}, renderProjectSources() {}, scheduleProjectStateSync() {},

@@ -6161,6 +6161,7 @@
       objects = structuredClone(workspace.objects || []);
       originalObjects = structuredClone(workspace.originalObjects?.length ? workspace.originalObjects : workspace.objects || []);
       activePlatform = workspace.activePlatform || source.platform || "cian";
+      brandLayoutsDirty = Boolean(brandProfiles[normalizeProjectName(sourceId)]?.needsRegeneration);
       activeMonitorPlatform = activePlatform;
       appState.feedUrl = source.url || workspace.feedUrl || "";
       appState.feedName = workspace.feedName || source.feedName || currentProject?.name || defaultFeedName(appState.feedUrl);
@@ -6777,7 +6778,7 @@
         let changed = false;
         for (const source of projectSources) {
           if (publishedUrlForSource(source) || !source.url) continue;
-          const matches = feeds.filter(feed => String(feed.projectId || "") === String(currentProject.id)
+          const matches = feeds.filter(feed => (String(feed.projectId || "") === String(currentProject.id) || (runtimeMode === "internal" && !feed.projectId))
             && normalizeFeedUrl(feed.sourceUrl) === normalizeFeedUrl(source.url));
           if (matches.length !== 1 || !matches[0].url) continue;
           source.publishedUrl = matches[0].url;
@@ -7717,7 +7718,8 @@
     }
 
     function activeBrandProfileSlug() {
-      return appState.generatedFeedId || feedSlugFromUrl(appState.generatedLink) || generatedFeedId(currentFeedName());
+      return appState.generatedFeedId || feedSlugFromUrl(appState.generatedLink)
+        || (activeSourceId ? `draft-${activeSourceId}` : generatedFeedId(currentFeedName()));
     }
 
     async function loadRemoteBrandProfile() {
@@ -7751,6 +7753,7 @@
       const config = brandConfig();
       brandProfiles[activeBrandProjectKey] = {
         fileName: brandBadgeFileName,
+        needsRegeneration: brandLayoutsDirty,
         position: config.position,
         widthPercent: config.widthPercent,
         marginPercent: config.marginPercent,
@@ -7778,13 +7781,19 @@
 
     async function restoreBrandProfile(projectKey) {
       activeBrandProjectKey = projectKey || currentFeedProjectKey();
+      const requestedKey = activeBrandProjectKey;
       brandProfileHydrating = true;
       brandPreviewImages = null;
       brandBadgeDataUrl = "";
       brandBadgeFileName = "";
       const remoteProfile = await loadRemoteBrandProfile();
+      if (currentFeedProjectKey() !== requestedKey) {
+        brandProfileHydrating = false;
+        return restoreBrandProfile(currentFeedProjectKey());
+      }
       if (remoteProfile?.profile) brandProfiles[activeBrandProjectKey] = remoteProfile.profile;
       const savedProfile = brandProfiles[activeBrandProjectKey] || {};
+      brandLayoutsDirty = brandLayoutsDirty || savedProfile.needsRegeneration === true;
       const isLegacyCenterPlacement = savedProfile.position === "top-center"
         && Number(savedProfile.widthPercent || 78) >= 70
         && Number(savedProfile.offsetXPercent || 0) === 0
@@ -7834,6 +7843,7 @@
       } finally {
         brandProfileHydrating = false;
       }
+      if (currentFeedProjectKey() !== requestedKey) return restoreBrandProfile(currentFeedProjectKey());
       if (brandBadgeDataUrl) await persistActiveBrandProfile({ includeAsset: true });
       if (isLegacyCenterPlacement) await persistActiveBrandProfile();
       renderBrandPreview();
@@ -8250,8 +8260,18 @@
         alert("Сначала выберите файл подложки.");
         return null;
       }
-      const targets = all ? objects.filter(item => sourceLayoutPhoto(item)) : brandTargets();
       const scope = document.querySelector("#brandScope")?.value || "all";
+      const candidates = all || scope === "all" ? objects : scope === "checked"
+        ? objects.filter(item => checkedIds.has(item.externalId)) : null;
+      const missingLayouts = candidates?.filter(item => !sourceLayoutPhoto(item)) || [];
+      if (missingLayouts.length) {
+        const ids = missingLayouts.slice(0, 5).map(item => item.externalId || "без ID").join(", ");
+        const message = `У ${missingLayouts.length} объектов нет исходной планировки (${ids}${missingLayouts.length > 5 ? ", …" : ""}). Добавьте планировки и повторите.`;
+        brandStatus(message);
+        alert(message);
+        return null;
+      }
+      const targets = all ? objects.filter(item => sourceLayoutPhoto(item)) : brandTargets();
       if (!targets.length) {
         alert(scope === "selected-layouts"
           ? "Выберите одну или несколько планировок в списке ниже."
@@ -8278,6 +8298,7 @@
       const ready = assertBrandTargetsReady(options.all === true);
       if (!ready) return false;
       const { targets } = ready;
+      const targetSourceId = activeSourceId;
 
       const button = document.querySelector("#insertBrandPhotoBtn");
       button.disabled = true;
@@ -8285,28 +8306,21 @@
 
       try {
         const { urlMap, skipped } = await createBrandedLayoutUrlMap(button, targets);
+        if (activeSourceId !== targetSourceId) {
+          brandStatus("Во время обработки выбран другой фид. Изображения в нём не изменены; вернитесь к исходному фиду и повторите операцию.");
+          showToast("Фид изменился во время обработки");
+          return false;
+        }
         const targetIds = new Set(targets.map(item => item.externalId));
-        const skippedIds = new Set(skipped.flatMap(entry => entry.ids || []));
-        if (!urlMap.size) {
-          if (skippedIds.size) {
-            objects = objects.map(item => skippedIds.has(item.externalId)
-              ? { ...item, photos: unbrandedPhotoUrls(item).join("\n") }
-              : item);
-            invalidateGeneratedLink();
-            save();
-            renderAll();
-          }
+        if (skipped.length || !urlMap.size) {
           const first = skipped[0];
           const details = first ? ` Первая ошибка: ${first.message}. ID: ${first.ids.join(", ") || "не определены"}.` : "";
-          brandStatus(`Не удалось добавить первое фото: все ссылки недоступны или не ведут на изображение.${details}`);
+          brandStatus(`Не удалось создать все планировки. Существующие изображения сохранены.${details}`);
           showToast("Первое фото не добавлено");
           return false;
         }
 
         objects = objects.map(item => {
-          if (skippedIds.has(item.externalId)) {
-            return { ...item, photos: photoList(item).filter(photoUrl => !isBrandedLayoutUrl(photoUrl)).join("\n") };
-          }
           if (!targetIds.has(item.externalId) || !urlMap.has(item.externalId)) return item;
           return { ...item, photos: prependPhotoUrl(item, urlMap.get(item.externalId)) };
         });
@@ -8318,6 +8332,7 @@
         renderAll();
         showToast(`Первое фото добавлено к ${updatedCount} объектам`);
         brandLayoutsDirty = skipped.length > 0;
+        await persistActiveBrandProfile();
         brandStatus(`${skipped.length ? "Частично готово" : "Готово"}: JPG-планировки добавлены первым фото у ${updatedCount} объектов. В выгрузке после них останется обычная планировка и остальные изображения.${skippedBrandMessage(skipped)}`);
         return skipped.length === 0;
       } catch (error) {
@@ -9803,15 +9818,12 @@ ${photos}
         if (!feeds.length) return;
         const normalizedSource = normalizeFeedUrl(source);
         const projectId = currentProject?.id || "";
-        const projectFeeds = projectId
-          ? feeds.filter(feed => String(feed.projectId || "") === projectId)
-          : [];
         const sourceFeeds = feeds.filter(feed =>
-          normalizeFeedUrl(feed.sourceUrl) === normalizedSource || normalizeFeedUrl(feed.url) === normalizedSource
+          (!projectId || String(feed.projectId || "") === projectId || (runtimeMode === "internal" && !feed.projectId))
+          && (normalizeFeedUrl(feed.sourceUrl) === normalizedSource || normalizeFeedUrl(feed.url) === normalizedSource)
         );
-        const matched = (requestedSlug && feeds.find(feed => feed.slug === requestedSlug))
-          || (hasCurrentIdentity ? null : projectFeeds.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))[0])
-          || (hasCurrentIdentity ? null : sourceFeeds.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))[0]);
+        const matched = (requestedSlug && sourceFeeds.find(feed => feed.slug === requestedSlug))
+          || (!hasCurrentIdentity && sourceFeeds.length === 1 ? sourceFeeds[0] : null);
         if (!matched?.slug) return;
         appState.generatedFeedId = matched.slug;
         appState.generatedLink = matched.url || `${appState.serverBaseUrl || location.origin}/f/${matched.slug}.php`;
