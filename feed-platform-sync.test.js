@@ -23,6 +23,19 @@ test('manual price remains after sync',async()=>{
  const result=await synchronize({sourceXml:source,currentXml:current,platform:'yandex',manualOverrides:{1:{price:'150'}}});
  assert.match(result.xml,/>150</);
 });
+test('Avito regenerates branding when the original apartment layout changes',async()=>{
+ const original=flat(1,100); original.photos=`https://example.test/layouts/branded-old.jpg\n${original.photos}`;
+ const changed=flat(1,200); changed.layoutPhoto='https://example.test/uploads/preset/new.png';
+ const result=await synchronize({sourceXml:builders.avito([changed]),currentXml:builders.avito([original]),platform:'avito',brandNew:async item=>{
+  assert.equal(item.layoutPhoto,changed.layoutPhoto);
+  return 'https://example.test/layouts/branded-new.jpg';
+ }});
+ const item=codec.parseXmlFile(result.xml).objects[0];
+ assert.equal(item.photos.split('\n')[0],'https://example.test/layouts/branded-new.jpg');
+ assert.ok(item.photos.includes(changed.layoutPhoto));
+ assert.ok(!item.photos.includes('branded-old.jpg'));
+ assert.ok(!item.photos.includes('uploads/preset/1.png'));
+});
 test('existing objects without branding are repaired, and branded images move to first position',async()=>{
  for(const [platform,build] of Object.entries(builders)) {
   const source=builders.cian([flat(1,200),flat(2,300)]);

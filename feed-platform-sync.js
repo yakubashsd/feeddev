@@ -33,10 +33,9 @@ function firstBranded(block, format, url) {
   const entries = imageEntries(block, format);
   const escape = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const escaped = url ? escape(url) : '';
-  let first = entries.find(entry => brandedPattern.test(entry));
-  if (!first && escaped) first = format === 'cian' ? `<PhotoSchema><FullUrl>${escaped}</FullUrl><IsDefault>1</IsDefault></PhotoSchema>` : format === 'avito' ? `<Image url="${escaped}"/>` : format === 'yandex' ? `<image tag="plan">${escaped}</image>` : `<Photo>${escaped}</Photo>`;
+  let first = escaped ? (format === 'cian' ? `<PhotoSchema><FullUrl>${escaped}</FullUrl><IsDefault>1</IsDefault></PhotoSchema>` : format === 'avito' ? `<Image url="${escaped}"/>` : format === 'yandex' ? `<image tag="plan">${escaped}</image>` : `<Photo>${escaped}</Photo>`) : entries.find(entry => brandedPattern.test(entry));
   if (!first) return format === 'cian' ? normalizeObject(block) : block;
-  let ordered = [first, ...entries.filter(entry => entry !== first)];
+  let ordered = [first, ...entries.filter(entry => entry !== first && !(escaped && brandedPattern.test(entry)))];
   if (format === 'cian') ordered = ordered.map((entry, index) => entry.replace(/(<IsDefault\b[^>]*>)[\s\S]*?(<\/IsDefault>)/i, (_, a, b) => `${a}${index ? 0 : 1}${b}`));
   if (format === 'yandex') {
     ordered = ordered.map((entry, index) => index ? entry.replace(/\s+tag\s*=\s*(["'])plan\1/i, '') : entry);
@@ -69,6 +68,7 @@ async function synchronize({ sourceXml, currentXml, platform, manualOverrides = 
   if (rawSource.length !== source.objects.length) throw Error('Не удалось прочитать все объекты источника');
   const published = blocks(currentXml, platform);
   checked(published, 'Опубликованный фид');
+  const publishedObjects = new Map(codec.parseXmlFile(currentXml).objects.map(item => [String(item.externalId), item]));
   const byId = new Map(source.objects.map(item => [String(item.externalId), item]));
   const publishedIds = new Set(published.map(item => item.id));
   if (byId.size !== rawSource.length) throw Error('Не удалось однозначно сопоставить объекты источника');
@@ -80,9 +80,15 @@ async function synchronize({ sourceXml, currentXml, platform, manualOverrides = 
     const price = manualOverrides[item.id]?.price ?? upstream.price;
     let updated = priceInBlock(item.block, platform, price);
     const hasBranded = imageEntries(updated, platform).some(entry => brandedPattern.test(entry)) || (platform === 'cian' && brandedPattern.test(updated.match(/<LayoutPhoto\b[^>]*>[\s\S]*?<\/LayoutPhoto>/i)?.[0] || ''));
-    if (!hasBranded && brandNew) {
+    const previousLayout = publishedObjects.get(item.id)?.layoutPhoto || '';
+    const layoutChanged = platform === 'avito' && hasBranded && previousLayout && upstream.layoutPhoto && previousLayout !== upstream.layoutPhoto;
+    if ((!hasBranded || layoutChanged) && brandNew) {
       const brandedUrl = await brandNew(upstream);
       if (!brandedUrl) throw Error(`Не удалось создать планировку для объекта ${item.id}`);
+      if (layoutChanged) {
+        const xmlEscape = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        updated = updated.replace(/<Images\b[^>]*>[\s\S]*?<\/Images>/i, images => images.split(xmlEscape(previousLayout)).join(xmlEscape(upstream.layoutPhoto)));
+      }
       updated = firstBranded(updated, platform, brandedUrl);
     } else if (hasBranded) updated = firstBranded(updated, platform);
     result += updated;

@@ -88,3 +88,20 @@ test('successful rendering puts the generated layouts first and persists the cle
   assert.equal(saved, true);
   assert.equal(profileSaved, true);
 });
+
+test('refresh preserves branding only when the apartment layout has not changed', () => {
+  const state = {
+    sourceLayoutPhoto: item => item.layoutPhoto,
+    photoList: item => String(item.photos || '').split('\n').filter(Boolean),
+    isBrandedLayoutUrl: url => url.includes('/layouts/branded-'),
+    prependPhotoUrl: (item, url) => `${url}\n${item.photos}`
+  };
+  vm.createContext(state);
+  vm.runInContext(extract('    function keepExistingBrandedLayout(', '    function applySourceOverrides('), state);
+  const previous = { layoutPhoto: 'https://x/uploads/preset/1.png', photos: 'https://x/layouts/branded-1.jpg\nhttps://x/house.jpg' };
+  const unchanged = { layoutPhoto: previous.layoutPhoto, photos: 'https://x/house-new.jpg' };
+  const changed = { layoutPhoto: 'https://x/uploads/preset/2.png', photos: 'https://x/house-new.jpg' };
+  assert.equal(state.keepExistingBrandedLayout(unchanged, previous).photos, 'https://x/layouts/branded-1.jpg\nhttps://x/house-new.jpg');
+  assert.equal(state.keepExistingBrandedLayout(changed, previous).photos, changed.photos);
+  assert.equal(state.keepExistingBrandedLayout(unchanged, null).photos, unchanged.photos);
+});

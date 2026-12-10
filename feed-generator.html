@@ -7776,6 +7776,7 @@
         await saveRemoteBrandProfile(includeAsset);
       } catch (error) {
         console.warn("Remote brand profile sync failed:", error);
+        if (includeAsset) throw new Error(`Не удалось сохранить подложку на сервере: ${error.message}`);
       }
     }
 
@@ -7844,7 +7845,6 @@
         brandProfileHydrating = false;
       }
       if (currentFeedProjectKey() !== requestedKey) return restoreBrandProfile(currentFeedProjectKey());
-      if (brandBadgeDataUrl) await persistActiveBrandProfile({ includeAsset: true });
       if (isLegacyCenterPlacement) await persistActiveBrandProfile();
       renderBrandPreview();
     }
@@ -8925,6 +8925,16 @@
       return { ...item, layoutPhoto, photos: photos.join("\n") };
     }
 
+    function keepExistingBrandedLayout(nextItem, previousItem) {
+      if (!previousItem) return nextItem;
+      const currentLayout = sourceLayoutPhoto(previousItem);
+      const nextLayout = sourceLayoutPhoto(nextItem);
+      if (!currentLayout || !nextLayout || currentLayout !== nextLayout) return nextItem;
+      const branded = photoList(previousItem).find(isBrandedLayoutUrl);
+      if (!branded) return nextItem;
+      return { ...nextItem, photos: prependPhotoUrl(nextItem, branded) };
+    }
+
     function applySourceOverrides(sourceItem = {}, overrides = {}) {
       const cleanOverrides = cleanImageOverrides(overrides);
       const sourcePhotos = unbrandedPhotoUrls(sourceItem);
@@ -9637,10 +9647,12 @@ ${photos}
             if (Object.keys(changed).length) sourceOverrides.set(item.externalId, changed);
           });
         }
+        const previousById = new Map(existingSource ? objects.map(item => [String(item.externalId), item]) : []);
         const nextObjects = parsed.objects.map(rawSourceItem => {
           const sourceItem = sanitizeSourceImages(rawSourceItem);
           const overrides = sourceOverrides.get(sourceItem.externalId) || {};
-          return { ...applySourceOverrides(sourceItem, overrides), _sourceId: id, _sourceIds: [id] };
+          const nextItem = { ...applySourceOverrides(sourceItem, overrides), _sourceId: id, _sourceIds: [id] };
+          return keepExistingBrandedLayout(nextItem, previousById.get(String(sourceItem.externalId)));
         });
         objects = nextObjects;
         originalObjects = structuredClone(objects);
