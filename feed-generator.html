@@ -6098,6 +6098,17 @@
       activeSourceId = "";
       sourceEditorMode = "create";
       sourceSelectionAcknowledged = false;
+      objects = [];
+      originalObjects = [];
+      brandLayoutsDirty = false;
+      appState.feedUrl = "";
+      appState.feedName = "";
+      appState.generatedLink = "";
+      appState.generatedFeedId = "";
+      const generatedLink = document.querySelector("#generatedLink");
+      if (generatedLink) generatedLink.dataset.url = "";
+      const feedName = document.querySelector("#feedName");
+      if (feedName) feedName.value = "";
       localStorage.removeItem(activeSourceStorageKey);
       try { sessionStorage.removeItem(sourceSelectionSessionKey); } catch {}
       selectedId = "";
@@ -7616,6 +7627,7 @@
     }
 
     async function saveRemoteBrandProfile(includeAsset = false) {
+      if (appState.generatedFeedId) await verifyPublishedFeedOwnership();
       const slug = activeBrandProfileSlug();
       if (!slug) return;
       const profile = brandProfiles[activeBrandProjectKey] || {};
@@ -9773,6 +9785,28 @@ ${photos}
       return response.json();
     }
 
+    async function verifyPublishedFeedOwnership() {
+      if (!appState.generatedFeedId) return;
+      const response = await fetch("/api/feeds", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) throw new Error("Не удалось проверить существующую ссылку. Повторите публикацию после восстановления связи с сервером.");
+      const data = await response.json();
+      const record = (Array.isArray(data.feeds) ? data.feeds : []).find(feed => feed.slug === appState.generatedFeedId);
+      if (!record) throw new Error("Опубликованный фид не найден на сервере. Проверьте постоянную ссылку перед публикацией.");
+      const currentSource = String(getActiveSource()?.url || appState.feedUrl || "").trim();
+      const publishedSource = String(record.sourceUrl || "").trim();
+      if (currentSource && publishedSource && normalizeFeedUrl(currentSource) !== normalizeFeedUrl(publishedSource)
+          && normalizeFeedUrl(currentSource) !== normalizeFeedUrl(record.url || "")) {
+        appState.generatedFeedId = "";
+        appState.generatedLink = "";
+        renderGeneratedLink();
+        save();
+        renderSourceWorkspace();
+        renderProjectSources();
+        await restoreBrandProfile(currentFeedProjectKey());
+        throw new Error("Была обнаружена ссылка другого фида. Она отсоединена; проверьте подложку и повторите публикацию.");
+      }
+    }
+
     async function generateFeedLink() {
       validated = true;
       renderValidation();
@@ -9788,12 +9822,14 @@ ${photos}
       }
       const button = document.querySelector("#generateLinkBtn");
       await restorePublishedFeedIdentity(appState.feedUrl || document.querySelector("#feedUrl")?.value || "");
-      const hadPublishedId = Boolean(appState.generatedFeedId);
+      let hadPublishedId = Boolean(appState.generatedFeedId);
       button.disabled = true;
       button.classList.add("loading");
       button.textContent = "Публикую...";
 
       try {
+        await verifyPublishedFeedOwnership();
+        hadPublishedId = Boolean(appState.generatedFeedId);
         const brandingStarted = brandLayoutsDirty || objects.some(item => photoList(item).some(isBrandedLayoutUrl));
         const missingBrand = objects.some(item => !photoList(item).some(isBrandedLayoutUrl));
         if (brandingStarted && (brandLayoutsDirty || missingBrand)) {

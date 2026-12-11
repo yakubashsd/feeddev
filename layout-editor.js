@@ -23,7 +23,7 @@
     await Promise.all(samples.map(async item=>{
       const figure=document.createElement('figure'),c=document.createElement('canvas'),caption=document.createElement('figcaption');
       caption.textContent=`${item.totalArea || '—'} м² · ID ${item.externalId} · Загрузка…`;figure.append(c,caption);grid.append(figure);
-      try {const img=await loadImageForCanvas(sourceLayoutPhoto(item));drawBrandedLayout(img,badge,c,config,item);caption.textContent=`${item.totalArea || '—'} м² · ID ${item.externalId}`;}catch(error){c.remove();caption.textContent=`ID ${item.externalId}: изображение недоступно`;}
+      try {const img=await loadImageForCanvas(proxyImageUrl(sourceLayoutPhoto(item)));drawBrandedLayout(img,badge,c,config,item);caption.textContent=`${item.totalArea || '—'} м² · ID ${item.externalId}`;}catch(error){c.remove();caption.textContent=`ID ${item.externalId}: изображение недоступно`;}
     }));
   };
   const properties = document.createElement('aside');

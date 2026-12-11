@@ -6,6 +6,28 @@ const vm = require('node:vm');
 const html = fs.readFileSync(require('node:path').join(__dirname, 'feed-generator.html'), 'utf8');
 function extract(from, to) { return html.slice(html.indexOf(from), html.indexOf(to)); }
 
+test('creating a new source clears the previous source publication and objects', () => {
+  const generated = { dataset: { url: 'https://x/f/old.php' } };
+  const name = { value: 'Старый фид' };
+  const state = {
+    objects: [{ externalId: 'old' }], originalObjects: [{ externalId: 'old' }],
+    activeSourceId: 'old', sourceEditorMode: 'edit', sourceSelectionAcknowledged: true, brandLayoutsDirty: true,
+    appState: { feedUrl: 'https://x/old.xml', feedName: 'Старый фид', generatedLink: 'https://x/f/old.php', generatedFeedId: 'old' },
+    hasActiveSource: () => true, persistActiveSourceWorkspace() {}, localStorage: { removeItem() {} },
+    sessionStorage: { removeItem() {} }, activeSourceStorageKey: 'active', sourceSelectionSessionKey: 'session',
+    document: { querySelector: selector => selector === '#generatedLink' ? generated : selector === '#feedName' ? name : null },
+    renderAll() {}, setLoadStatus() {}
+  };
+  vm.createContext(state);
+  vm.runInContext(extract('    function startNewSourceDraft()', '    function loadChangeLog()'), state);
+  state.startNewSourceDraft();
+  assert.equal(state.appState.generatedLink, '');
+  assert.equal(state.appState.generatedFeedId, '');
+  assert.equal(generated.dataset.url, '');
+  assert.equal(name.value, '');
+  assert.equal(state.objects.length, 0);
+});
+
 test('failed Avito image generation keeps all existing photos and does not save partial changes', async () => {
   const items = [
     { externalId: '1', photos: 'https://x/layouts/branded-old.jpg\nhttps://x/house.jpg' },
@@ -45,6 +67,38 @@ test('publication identity is never taken from another feed in the same project'
   vm.runInContext(extract('    async function restorePublishedFeedIdentity(', '    function publishedManualOverrides('), state);
   await state.restorePublishedFeedIdentity();
   assert.equal(state.appState.generatedLink, 'https://x/f/avito.php');
+});
+
+test('a mismatched existing link is detached before another source can overwrite it', async () => {
+  const source = { id: 'new', url: 'https://x/new.xml', publishedUrl: 'https://x/f/old.php' };
+  const state = {
+    appState: { feedUrl: source.url, generatedFeedId: 'old', generatedLink: source.publishedUrl },
+    getActiveSource: () => source, currentFeedProjectKey: () => 'new',
+    normalizeFeedUrl: value => String(value || ''), renderGeneratedLink() {},
+    save() { source.publishedUrl = state.appState.generatedLink; }, renderSourceWorkspace() {}, renderProjectSources() {},
+    restoreBrandProfile: async () => {},
+    fetch: async () => ({ ok: true, json: async () => ({ feeds: [{ slug: 'old', sourceUrl: 'https://x/old.xml', url: 'https://x/f/old.php' }] }) })
+  };
+  vm.createContext(state);
+  vm.runInContext(extract('    async function verifyPublishedFeedOwnership()', '    async function generateFeedLink()'), state);
+  await assert.rejects(state.verifyPublishedFeedOwnership(), /ссылка другого фида/);
+  assert.equal(state.appState.generatedFeedId, '');
+  assert.equal(state.appState.generatedLink, '');
+  assert.equal(source.publishedUrl, '');
+});
+
+test('a mismatched feed cannot overwrite another feed background profile', async () => {
+  let saved = false;
+  const state = {
+    appState: { generatedFeedId: 'old' },
+    verifyPublishedFeedOwnership: async () => { throw new Error('ссылка другого фида'); },
+    activeBrandProfileSlug: () => 'old', brandProfiles: {}, activeBrandProjectKey: 'new',
+    fetch: async () => { saved = true; return { ok: true }; }
+  };
+  vm.createContext(state);
+  vm.runInContext(extract('    async function saveRemoteBrandProfile(', '    async function persistActiveBrandProfile('), state);
+  await assert.rejects(state.saveRemoteBrandProfile(true), /ссылка другого фида/);
+  assert.equal(saved, false);
 });
 
 test('changing feeds during image processing never modifies the newly selected feed', async () => {
