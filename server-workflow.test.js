@@ -42,6 +42,10 @@ test('isolated server: login, project, layout upload, Avito publication and upda
   const image = await sharp({ create: { width: 40, height: 40, channels: 3, background: '#1255aa' } }).jpeg().toBuffer();
   const layout = await api('/api/layouts', 'POST', { name: 'Планировка на подложке 1', fileName: 'branded-1.jpg', contentType: 'image/jpeg', fileBase64: image.toString('base64') });
   assert.equal((await fetch(layout.url)).status, 200);
+  const layoutHead = await fetch(layout.url, { method: 'HEAD' });
+  assert.equal(layoutHead.status, 200);
+  assert.match(layoutHead.headers.get('content-type'), /^image\/jpeg/);
+  assert.equal((await layoutHead.arrayBuffer()).byteLength, 0);
   const item = { externalId: '1', layoutPhoto: 'https://example.test/uploads/preset/1.png', photos: `${layout.url}\nhttps://example.test/house.jpg`, price: '100000', totalArea: '40', rooms: '1', address: 'Тюмень', phone: '79990000000', floor: '1', floorsCount: '10' };
   const record = await api('/api/feeds', 'POST', { projectId: project.id, platform: 'avito', sourceType: 'file', syncInterval: 'manual', slug: 'integration-avito', xml: codec.buildAvitoXml([item]) });
   const publicResponse = await fetch(record.url);

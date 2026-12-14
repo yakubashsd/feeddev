@@ -1368,6 +1368,10 @@ async function servePublicLayout(req, res, fileName) {
       "Content-Type": record.contentType || mimeTypes[ext] || "application/octet-stream",
       "Cache-Control": "public, max-age=31536000"
     });
+    if (req.method === "HEAD") {
+      await response.body?.cancel();
+      return res.end();
+    }
     return res.end(Buffer.from(await response.arrayBuffer()));
   }
   const filePath = path.join(LAYOUTS_DIR, fileName);
@@ -1376,6 +1380,7 @@ async function servePublicLayout(req, res, fileName) {
     "Content-Type": mimeTypes[ext] || "application/octet-stream",
     "Cache-Control": "public, max-age=31536000"
   });
+  if (req.method === "HEAD") return res.end();
   return fs.createReadStream(filePath).pipe(res);
 }
 
@@ -1425,7 +1430,7 @@ async function handleRequest(req, res) {
       return servePublicFeed(req, res, publicFeedMatch[1]);
     }
 
-    if (publicLayoutMatch && req.method === "GET") {
+    if (publicLayoutMatch && ["GET", "HEAD"].includes(req.method)) {
       return servePublicLayout(req, res, publicLayoutMatch[1]);
     }
 

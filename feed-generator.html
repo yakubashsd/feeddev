@@ -9867,6 +9867,8 @@ ${photos}
         document.querySelector("#generatedLinkInput").value = appState.generatedLink;
         renderGeneratedLink();
         save();
+        renderSourceWorkspace();
+        renderProjectSources();
         renderQualitySummary();
         renderDetectedSource();
         const warningCount = platformErrors.length + bad.length;
