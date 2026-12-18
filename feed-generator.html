@@ -4596,6 +4596,44 @@
       .feed-mode .feed-row { grid-template-columns:minmax(0,1fr); gap:10px; padding:16px }
       .feed-mode .sidebar .nav-item { font-size:13px }
     }
+    .feed-overview,.feed-next { display:none }
+    .feed-mode .feed-overview:not(:empty),.feed-mode .feed-next { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:0 0 22px }
+    .feed-mode .feed-next { margin:20px 0 0; justify-content:flex-end }
+    .feed-overview > div { flex:1 1 165px; min-width:0 }
+    .feed-overview span,.feed-overview strong { display:block }
+    .feed-overview span { font-size:14px; color:#595959; line-height:1.55 }
+    .feed-overview strong { color:#171717; font-size:17px; line-height:1.5; font-weight:600 }
+    .feed-overview .needs-review { color:#a33018 }
+    .feed-mode #detectedSource,.feed-mode .publish-panel > .panel-caption { display:none }
+    .feed-mode .source-workspace { margin-bottom:22px; background:#f7f7f7; border:0; border-radius:8px }
+    .feed-mode .source-grid,.feed-mode .publish-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 22px; align-items:end }
+    .feed-mode .source-grid > button,.feed-mode .publish-row > button { width:fit-content; min-height:44px; padding:10px 19px }
+    .feed-mode .feed-tools { margin-top:10px; padding-top:16px; border-top:1px solid #ddd }
+    .feed-mode .source-schedule-note,.feed-mode .panel-caption,.feed-mode .muted,.feed-mode .validator-result p,.feed-mode .complex-row small,.feed-mode .generated-link { font-size:14px; line-height:1.55; color:#535353 }
+    .feed-mode .nav-item[data-nav]::before { display:none }
+    .feed-mode .nav-item[data-nav] { font-weight:500; color:#444 }
+    .feed-mode .nav-item[data-nav].active { color:white; background:#191919; font-weight:600 }
+    .feed-mode .validator-result { padding:18px; border-radius:10px; line-height:1.5 }
+    .feed-mode .validator-result strong,.feed-mode .complex-row strong { font-size:16px }
+    .feed-mode .validator-result button { padding:6px 10px; margin:6px 4px 0 0; font-variant-numeric:tabular-nums }
+    .feed-mode .validator-result summary { cursor:pointer; padding:8px 0; font-size:14px }
+    .feed-mode .bulk-panel.no-selection { display:none }
+    .feed-mode .table-wrap th,.feed-mode .table-wrap td { padding:12px 10px; font-size:14px; font-variant-numeric:tabular-nums }
+    .feed-mode .table-wrap .name { font-size:15px; font-weight:600 }
+    .feed-mode :is(button,input,select,a,summary):focus-visible { outline:3px solid #2067c7; outline-offset:3px }
+    .feed-mode .generated-field { margin-top:20px }
+    .feed-mode .generated-field { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px }
+    .feed-mode .generated-field label { grid-column:1/-1 }
+    .feed-mode .table-scroll table { min-width:650px; width:100% }
+    .feed-mode .table-wrap :is(td,th) { padding-inline:7px }
+    .feed-mode .table-wrap td { overflow-wrap:anywhere }
+    @media(max-width:620px){ .feed-mode .generated-field { grid-template-columns:minmax(0,1fr) } }
+    @media(max-width:760px) {
+      .feed-mode .source-grid,.feed-mode .publish-row { grid-template-columns:minmax(0,1fr); gap:14px }
+      .feed-mode .feed-overview > div { flex-basis:135px }
+      .feed-mode .feed-overview button { width:100% }
+      .feed-mode .field input,.feed-mode .field select { font-size:16px }
+    }
   </style>
 </head>
 <body>
@@ -4685,6 +4723,7 @@
       <dialog id="projectDialog"><form id="projectForm"><h2>Новый фид</h2><p>Дайте фиду название. Затем добавьте ссылку или XML-файл.</p><label for="projectName">Название фида</label><input id="projectName" required maxlength="100" placeholder="Например, Притяжение · Циан"><div class="actions"><button type="button" id="cancelProject">Отмена</button><button class="primary">Продолжить</button></div></form></dialog>
       <section class="source-panel" data-page="source">
         <h2 class="panel-title">Подключённые источники</h2>
+        <div class="feed-overview" id="sourceOverview"></div>
         <section class="source-workspace" aria-labelledby="activeSourceHeading">
           <div class="source-workspace-head">
             <div>
@@ -4808,6 +4847,7 @@
         </div>
         <div class="validator-summary" id="validatorSummary"></div>
         <div class="validator-results" id="validatorResults"></div>
+        <div class="feed-next"><button type="button" data-go="results">Перейти к публикации →</button></div>
       </section>
 
       <section class="complexes-panel" data-page="complexes">
@@ -5058,6 +5098,7 @@
       <section class="publish-panel" data-page="results">
         <h2 class="panel-title">Финальная выгрузка</h2>
         <div class="panel-caption">Последний шаг после проверки: назовите фид и выберите, что нужно сейчас — постоянная ссылка или обычный XML-файл.</div>
+        <div class="feed-overview" id="publicationOverview"></div>
         <div class="publish-row">
           <div class="field">
             <label for="feedName">Название фида</label>
@@ -5632,11 +5673,15 @@
       appShell.hidden = false;
       if (runtimeMode === "internal") {
         document.body.classList.add("feed-mode");
+        document.querySelector(".generated-field").append(document.querySelector("#copyGeneratedLinkBtn"));
+        document.querySelector("#copyGeneratedLinkBtn").textContent = "Копировать ссылку";
         if (projectSources.length > 1) {
           document.querySelector("#feedsPanel h3").textContent = "Общие уведомления для связанных фидов";
         }
         document.querySelector('[data-nav="projects"] .nav-text').textContent = "Все фиды";
         document.querySelector('[data-nav="source"] .nav-text').textContent = "Настройки фида";
+        document.querySelector('[data-nav="results"] .nav-text').textContent = "Публикация";
+        document.querySelector('[data-nav="validator"] .nav-text').textContent = "Проверка фида";
         document.querySelector("#projectSearch").placeholder = "Найти по названию или площадке";
         document.querySelector("#projectSearch").setAttribute("aria-label", "Найти фид");
         if (currentProject && !projectSources.length) sourceEditorMode = "create";
@@ -7055,6 +7100,7 @@
       });
       if (runtimeMode === "internal") {
         titles.projects = "Все фиды";
+        titles.results = "Публикация";
         titles.source = getActiveSource() ? "Настройки фида" : "Подключение фида";
       }
       document.querySelector(".topbar h1").textContent = titles[activePage];
@@ -7073,6 +7119,7 @@
       });
       document.querySelector(".workspace-switcher strong").textContent = currentProject?.name || "Все проекты";
       if (activePage === "projects") renderProjects();
+      if (["source", "validator", "results"].includes(activePage) && pageChanged) renderFeedValidator();
       if (activePage === "complexes") renderComplexes();
       if (activePage === "feeds") renderMonitorNotificationSettings();
       if (activePage === "billing") renderBilling();
@@ -8648,7 +8695,7 @@
         if (input) input.value = appState.generatedLink;
         box.textContent = isDraft
           ? `${appState.generatedLink} — черновая ссылка. Запустите backend или укажите публичный домен сервера, чтобы ссылка стала доступна агрегатору.`
-          : `${appState.generatedLink} — постоянная ссылка на XML. Ее можно передать агрегатору после финальной проверки.`;
+          : `При обновлении публикации адрес останется прежним.`;
         box.classList.add("ready");
       } else {
         box.dataset.url = "";
@@ -8664,7 +8711,7 @@
       if (box) {
         box.dataset.url = appState.generatedLink;
         box.classList.add("ready");
-        box.textContent = `${appState.generatedLink} — в фиде есть несохраненные изменения. Нажмите «Сгенерировать ссылку», чтобы обновить XML по этому же адресу.`;
+        box.textContent = `Есть изменения. Обновите публикацию, чтобы они появились по этой же ссылке.`;
       }
       const input = document.querySelector("#generatedLinkInput");
       if (input) input.value = appState.generatedLink;
@@ -8847,6 +8894,7 @@
     }
 
     function renderBulkStatus() {
+      document.querySelector(".bulk-panel")?.classList.toggle("no-selection", !checkedIds.size);
       const selection = document.querySelector("#bulkSelection");
       const applyButton = document.querySelector("#applyBulkBtn");
       const bulkInputs = ["#bulkSection", "#bulkField", "#bulkMode", "#bulkValue"].map(selector => document.querySelector(selector)).filter(Boolean);
@@ -9384,6 +9432,37 @@ ${photos}
       return findings;
     }
 
+    function renderFeedOverview(errors, warnings) {
+      if (runtimeMode !== "internal") return;
+      const source = getActiveSource();
+      const linked = Boolean(appState.generatedLink);
+      const branded = objects.filter(item => photoList(item).some(isBrandedLayoutUrl)).length;
+      const stat = (title, value, attention = false) => `<div><span>${title}</span><strong class="${attention ? "needs-review" : ""}">${escapeXml(value)}</strong></div>`;
+      const fieldNotes = objects.reduce((sum, item) => sum + requiredIssues(item).length, 0);
+      const quality = errors ? `${errors} ${pluralRu(errors,"ошибка","ошибки","ошибок")}` : warnings ? `Замечаний — ${warnings}` : "Без ошибок";
+      const overview = source ? [
+        stat(platformProfiles[activePlatform]?.name || "Фид", flatCount(objects.length)),
+        stat("С подложкой", branded + " из " + objects.length),
+        stat("Проверка данных", quality, errors > 0),
+        stat("Замечания по полям", String(fieldNotes), fieldNotes > 0),
+        stat("Постоянная ссылка", linked ? "Создана" : "Нет ссылки"),
+        `<button type="button" data-go="validator">${errors || warnings ? "Разобрать замечания" : "Проверить фид"}</button>`
+      ].join("") : "";
+      document.querySelector("#sourceOverview").innerHTML = overview;
+      document.querySelector("#publicationOverview").innerHTML = overview;
+      const generate = document.querySelector("#generateLinkBtn");
+      if (!generate.disabled) generate.textContent = linked ? "Обновить публикацию" : "Опубликовать фид";
+      document.querySelector("#copyGeneratedLinkBtn").disabled = !linked;
+      document.querySelector(".source-schedule-note").textContent = source && !/^https?:/i.test(source.url)
+        ? "Файл обновляется вручную. Для автоматического обновления вставьте ссылку на XML."
+        : "После публикации сервер обновляет фид по расписанию. В режиме «Вручную» нажмите «Обновить сейчас».";
+    }
+
+    document.addEventListener("click", event => {
+      const target = event.target.closest("[data-go]")?.dataset.go;
+      if (target) switchPage(target);
+    });
+
     function renderFeedValidator() {
       const platformInput = document.querySelector("#validatorPlatform");
       const summary = document.querySelector("#validatorSummary");
@@ -9393,6 +9472,8 @@ ${photos}
       const findings = validateFeedForPlatform(activePlatform);
       const errors = findings.filter(item => item.severity === "error").length;
       const warnings = findings.filter(item => item.severity === "warning").length;
+      renderFeedOverview(errors, warnings);
+      const issueButtons = ids => ids.map(id => `<button type="button" data-issue-id="${escapeXml(id)}">${escapeXml(id)}</button>`).join(" ");
       summary.innerHTML = `
         <div class="validator-stat"><span>Объекты</span><strong>${objects.length}</strong></div>
         <div class="validator-stat"><span>Критические ошибки</span><strong>${errors}</strong></div>
@@ -9400,7 +9481,9 @@ ${photos}
       results.innerHTML = findings.map(item => `
         <article class="validator-result ${item.severity}">
           <div><strong>${escapeXml(item.title)}</strong><span class="muted">${item.severity === "error" ? "Нужно исправить" : item.severity === "warning" ? "Проверьте" : "Готово"}</span></div>
-          <p>${escapeXml(item.message)}${item.ids?.length ? `<br><b>Объекты:</b> ${item.ids.slice(0, 12).map(id => `<button type="button" data-issue-id="${escapeXml(id)}">${escapeXml(id)}</button>`).join(" ")}${item.ids.length > 12 ? "…" : ""}` : ""}</p>
+          <p>${escapeXml(item.message)}</p>
+          ${item.ids?.length ? `<div>Открыть квартиру<br>${issueButtons(item.ids.slice(0,12))}
+          ${item.ids.length > 12 ? `<details><summary>Показать остальные (${item.ids.length - 12})</summary>${issueButtons(item.ids.slice(12))}</details>` : ""}</div>` : ""}
         </article>`).join("");
     }
 
@@ -9490,7 +9573,7 @@ ${photos}
     function renderFeedErrorPopover() {
       const panel = document.querySelector("#feedErrorPopover");
       if (!panel) return;
-      const shouldShow = Boolean(currentProject && hasActiveSource() && feedErrorPanelActivated && activePage !== "projects");
+      const shouldShow = Boolean(currentProject && hasActiveSource() && feedErrorPanelActivated && !["projects","source","results","validator"].includes(activePage));
       panel.hidden = !shouldShow;
       if (!shouldShow) return;
 
@@ -9507,7 +9590,7 @@ ${photos}
       document.querySelector("#feedErrorToggle").innerHTML = feedErrorIcon(feedErrorPanelMinimized ? "open" : "close");
       document.querySelector("#feedErrorToggle").setAttribute("aria-label", feedErrorPanelMinimized ? "Развернуть панель ошибок" : "Свернуть панель ошибок");
       document.querySelector("#feedErrorToggle").setAttribute("aria-expanded", feedErrorPanelMinimized ? "false" : "true");
-      document.querySelector("#feedErrorTitle").textContent = hasErrors ? `Ошибки фида: ${issueTotal + platformErrors.length}` : "Фид без ошибок";
+      document.querySelector("#feedErrorTitle").textContent = hasErrors ? `Ошибки фида: ${platformErrors.length} · замечаний по полям: ${issueTotal}` : "Фид без ошибок";
       document.querySelector("#feedErrorMeta").textContent = hasErrors
         ? (objectsWithIssues ? `Нужно проверить ${flatCount(objectsWithIssues)}` : "Проверьте структуру XML")
         : `${objects.length} ${pluralRu(objects.length, "объект", "объекта", "объектов")} готовы к работе`;
@@ -9817,7 +9900,7 @@ ${photos}
       link.click();
       URL.revokeObjectURL(link.href);
       showToast(platformErrors.length || bad.length
-        ? `XML скачан. Ошибок и замечаний — ${platformErrors.length + bad.length}`
+        ? `XML скачан. Ошибок проверки — ${platformErrors.length}, замечаний по полям — ${bad.length}`
         : "XML скачан");
     }
 
@@ -10072,7 +10155,7 @@ ${photos}
         renderDetectedSource();
         const warningCount = platformErrors.length + bad.length;
         showToast(warningCount
-          ? `${hadPublishedId ? "Ссылка обновлена" : "Фид опубликован"}. Ошибок и замечаний — ${warningCount}`
+          ? `${hadPublishedId ? "Ссылка обновлена" : "Фид опубликован"}. Ошибок проверки — ${platformErrors.length}, замечаний по полям — ${bad.length}`
           : hadPublishedId ? "Постоянная ссылка обновлена" : "Фид опубликован");
         return;
       } catch (error) {
@@ -10094,6 +10177,7 @@ ${photos}
         button.disabled = false;
         button.classList.remove("loading");
         button.textContent = "Сгенерировать ссылку";
+        renderFeedValidator();
       }
     }
 
