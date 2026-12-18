@@ -4674,10 +4674,7 @@
       .feed-mode .complex-row input { max-width:100% }
       .feed-mode .feed-error-popover.minimized { position:static; margin:12px; width:auto }
     }
-    #catalogHealth:not([hidden]) {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    #healthCounts {display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;color:#555}
-    #healthCounts button,.feed-row .health-badge {border:1px solid #ddd;border-radius:20px;padding:5px 12px;font-size:14px;font-weight:600;line-height:1.45}
-    #healthCounts button[aria-pressed=true] {outline:2px solid #222;outline-offset:1px}
+    .feed-row .health-badge {border:1px solid #ddd;border-radius:20px;padding:5px 12px;font-size:14px;font-weight:600;line-height:1.45}
     .feed-mode [data-health=ok] {color:#11633c;background:#e6f7ed;border-color:transparent}
     .feed-mode [data-health=warn] {color:#884300;background:#fff2d6;border-color:transparent}
     .feed-mode [data-health=bad] {color:#a32222;background:#ffeded;border-color:transparent}
@@ -4770,7 +4767,6 @@
         <div class="projects-heading"><div><h2>Проекты фидов</h2><p>Источники, помещения, планировки и готовые ссылки каждого проекта.</p></div><button class="primary" id="newProjectBtn">Создать проект</button></div>
         <p class="panel-caption">Проекты сохраняются в рабочей области и доступны после входа с другого браузера. Опубликованные XML доступны по постоянным серверным ссылкам.</p>
         <input id="projectSearch" type="search" placeholder="Найти проект" aria-label="Найти проект">
-        <div id="catalogHealth" hidden><div id="healthCounts" aria-live="polite"></div><button id="checkCatalog" type="button">Проверить XML</button></div>
         <div id="projectList"></div>
       </section>
       <section class="billing-page page-hidden" data-page="billing">
@@ -7043,7 +7039,6 @@
     }
 
     const catalogChecks = new Map();
-    let healthFilter = "all";
     let checkingCatalog = false;
     async function inspectPublicFeed(url) {
       const target = new URL(url);
@@ -7082,9 +7077,6 @@
 
     async function checkCatalog(urls) {
       checkingCatalog = true;
-      const button = document.querySelector("#checkCatalog");
-      button.disabled = true;
-      button.textContent = "Проверяем…";
       const queue = [...new Set(urls)];
       async function worker() {
         while (queue.length) {
@@ -7095,18 +7087,8 @@
       }
       await Promise.all([worker(),worker(),worker()]);
       checkingCatalog = false;
-      button.disabled = false;
-      button.textContent = "Проверить XML";
-      button.title = "Проверить доступность XML, наличие квартир и уникальность ID";
-      document.querySelector("#catalogHealth").dataset.checked = new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
       renderProjects();
     }
-    document.querySelector("#checkCatalog").onclick = () => { catalogChecks.clear(); renderProjects(); };
-    document.querySelector("#healthCounts").onclick = event => {
-      if (!event.target.dataset.filter) return;
-      healthFilter = event.target.dataset.filter;
-      renderProjects();
-    };
 
     function catalogState(source) {
       if (!source.publishedUrl) return source.error ? {level:"bad",label:"Ошибка загрузки"} : {level:"draft",label:"Черновик"};
@@ -7142,20 +7124,10 @@
           return { source, name, platform, href, project };
         });
       });
-      const panel = document.querySelector("#catalogHealth");
-      panel.hidden = !catalog.length;
       const pending = catalog.map(row => row.source.publishedUrl).filter(url => url && !catalogChecks.has(url));
       if (pending.length && !checkingCatalog) checkCatalog(pending);
-      const groups = { all:"Все", ok:"XML доступен", attention:"Требуют внимания", draft:"Черновики" };
-      for (const row of catalog) {
-        row.health = catalogState(row.source);
-        row.group = ["warn","bad"].includes(row.health.level) ? "attention" : row.health.level;
-      }
-      document.querySelector("#checkCatalog").disabled = checkingCatalog || !catalog.some(row => row.source.publishedUrl);
-      document.querySelector("#healthCounts").innerHTML = Object.entries(groups).map(([key,title]) =>
-        `<button type="button" data-filter="${key}" data-health="${key === "attention" ? "warn" : key}" aria-pressed="${healthFilter === key}">${title} · ${key === "all" ? catalog.length : catalog.filter(row => row.group === key).length}</button>`
-      ).join("") + (panel.dataset.checked && !checkingCatalog ? "Проверено в " + panel.dataset.checked : "");
-      const visible = catalog.filter(row => (healthFilter === "all" || row.group === healthFilter) && [row.name, row.platform, row.project.name].join(" ").toLowerCase().includes(query));
+      for (const row of catalog) row.health = catalogState(row.source);
+      const visible = catalog.filter(row => [row.name, row.platform, row.project.name].join(" ").toLowerCase().includes(query));
       document.querySelector("#newProjectBtn").textContent = "Добавить фид";
       document.querySelector("#projectList").innerHTML = visible.map(({source, name, platform, href, project, health}) => {
         const url = /^https?:\/\//i.test(source.publishedUrl || "") ? source.publishedUrl : "";
@@ -7177,7 +7149,7 @@
           <div>${url ? `<a href="${escapeXml(url)}" target="_blank" rel="noreferrer" title="${escapeXml(url)}">${escapeXml(url)}</a><button data-copy-feed="${escapeXml(url)}">Копировать ссылку</button>` : "Ещё не опубликован"}</div>
           <div><a class="feed-open" href="${escapeXml(href)}">Открыть</a>${!source.id && !source.objectCount && !url ? `<button data-delete-project="${escapeXml(project.id)}">Удалить черновик</button>` : ""}</div>
         </article>`;
-      }).join("") || `<p class="project-empty">${query || healthFilter !== "all" ? "Нет фидов по выбранным условиям." : "Нажмите «Добавить фид», чтобы подключить ссылку или загрузить XML."}</p>`;
+      }).join("") || `<p class="project-empty">${query ? "Нет фидов по выбранным условиям." : "Нажмите «Добавить фид», чтобы подключить ссылку или загрузить XML."}</p>`;
     }
 
     function renderProjects() {
