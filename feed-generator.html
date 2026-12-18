@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+  <link rel="preload" href="/assets/fonts/circe.woff2?v=1" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/circe-bold.woff2?v=1" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/circe-extrabold.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <title>Генератор фидов недвижимости</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2340394a'/%3E%3Cpath d='M20 17h28v9H30v8h15v9H30v15H20z' fill='white'/%3E%3C/svg%3E">
   <style>
@@ -23,7 +26,8 @@
       --red-2: #fff0ee;
       --shadow: 0 16px 40px rgba(19, 31, 27, .08);
       --radius: 8px;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --ui-font: Circe, Arial, sans-serif;
+      font-family: var(--ui-font);
     }
 
     * { box-sizing: border-box; }
@@ -2627,13 +2631,6 @@
         animation-iteration-count: 1 !important;
         transition-duration: .001ms !important;
       }
-      .main > section.page-entering {
-        animation: pageEnterReduced 160ms ease-out both !important;
-      }
-      @keyframes pageEnterReduced {
-        from { opacity: .78; }
-        to { opacity: 1; }
-      }
     }
 
     .section-title {
@@ -2731,7 +2728,7 @@
       background: var(--bg);
       background-image: none;
       color: var(--text);
-      font-family: Arial, "Helvetica Neue", sans-serif;
+      font-family: var(--ui-font);
     }
 
     .auth-screen {
@@ -3254,7 +3251,7 @@
 
     .generated-field input {
       width: 100%;
-      font-family: Arial, "Helvetica Neue", sans-serif;
+      font-family: var(--ui-font);
       color: var(--brand);
       background: var(--brand-soft);
       overflow: hidden;
@@ -4346,8 +4343,6 @@
       border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: none;
       scroll-margin-top: 20px;
     }
-    .main > section.page-entering { animation: pageEnter var(--motion-base) var(--ease-out) both; }
-    @keyframes pageEnter { from { opacity:.96; transform:translate3d(0, 6px, 0); } to { opacity:1; transform:translate3d(0, 0, 0); } }
     ::view-transition-old(root) { animation: fadeOut var(--motion-fast) var(--ease-out) both; }
     ::view-transition-new(root) { animation: fadeIn var(--motion-base) var(--ease-out) both; }
     @keyframes fadeOut { from { opacity:1; } to { opacity:.92; } }
@@ -4696,14 +4691,14 @@
     @media(max-width:620px){.feed-mode #projectList {grid-row:4}}
   </style>
 <style>
-@font-face{font-family:Circe;src:url("/assets/fonts/circe-thin.ttf") format("truetype");font-weight:100;font-display:swap}
-@font-face{font-family:Circe;src:url("/assets/fonts/circe-extralight.ttf") format("truetype");font-weight:200;font-display:swap}
-@font-face{font-family:Circe;src:url("/assets/fonts/circe-light.ttf") format("truetype");font-weight:300;font-display:swap}
-@font-face{font-family:Circe;src:url("/assets/fonts/circe.ttf") format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:Circe;src:url("/assets/fonts/circe-bold.ttf") format("truetype");font-weight:700;font-display:swap}
-@font-face{font-family:Circe;src:url("/assets/fonts/circe-extrabold.ttf") format("truetype");font-weight:800;font-display:swap}
+@font-face{font-family:Circe;src:url("/assets/fonts/circe-thin.ttf") format("truetype");font-weight:100;font-display:block}
+@font-face{font-family:Circe;src:url("/assets/fonts/circe-extralight.ttf") format("truetype");font-weight:200;font-display:block}
+@font-face{font-family:Circe;src:url("/assets/fonts/circe-light.ttf") format("truetype");font-weight:300;font-display:block}
+@font-face{font-family:Circe;src:url("/assets/fonts/circe.woff2?v=1") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:Circe;src:url("/assets/fonts/circe-bold.woff2?v=1") format("woff2");font-weight:700;font-display:block}
+@font-face{font-family:Circe;src:url("/assets/fonts/circe-extrabold.woff2?v=1") format("woff2");font-weight:800;font-display:block}
 
-body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textarea,.nav-text,h1,h2,h3,label,.feed-row){font-family:Circe,Arial,sans-serif}
+body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textarea,.nav-text,h1,h2,h3,label,.feed-row){font-family:var(--ui-font)}
 .feed-mode .topbar h1{font-size:28px;line-height:1.2;font-weight:700}
 .feed-mode .project-list-mode .subtitle{display:none}
 .feed-mode .projects-page:not(.page-hidden){padding:0;background:transparent;border:none;gap:12px}
@@ -4713,6 +4708,7 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
 .feed-row .feed-title strong{font-size:17px}
 .feed-row .health-badge{padding:2px 9px;font-size:13px;margin:0}
 .feed-row small{line-height:1.35}
+.catalog-status{min-height:48px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .feed-mode .feed-row button{min-height:32px}
 .feed-mode :is(input,select,button){border-radius:8px}
 .feed-mode :is(input,select,textarea){font-size:15px}
@@ -4759,11 +4755,37 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
 #scheduleInfo{font-size:14px;color:#444;line-height:1.6}
 #resetChangesBtn{margin-left:auto;color:#a32222}
 #layoutFailures{white-space:pre-wrap;max-height:155px;overflow:auto}
-</style></head>
+html.font-fallback { --ui-font: Arial, sans-serif }
+html.loading-fonts body { visibility: hidden; pointer-events: none }
+html.loading-fonts body::before {
+  content: ""; visibility: visible; position: fixed; top: 50%; left: 50%;
+  width: 18px; height: 18px; margin: -10px; border: 2px solid #ddd;
+  border-top-color: #222; border-radius: 50%; animation: server-auth-spin .8s linear infinite;
+}
+</style>
+  <script>
+    // Keep one family for this navigation, even if a slow font arrives after the deadline.
+    (() => {
+      const root = document.documentElement;
+      if (!document.fonts) return root.classList.add("font-fallback");
+      root.classList.add("loading-fonts");
+      const finish = ready => {
+        if (!root.classList.contains("loading-fonts")) return;
+        clearTimeout(deadline);
+        root.classList.toggle("font-fallback", !ready);
+        root.classList.remove("loading-fonts");
+      };
+      const deadline = setTimeout(() => finish(false), 1800);
+      Promise.all([400,700,800].map(weight => document.fonts.load(weight + " 16px Circe", "Фиды")))
+        .then(faces => finish(faces.every(list => list.length > 0)), () => finish(false));
+    })();
+  </script>
+  <link rel="stylesheet" href="layout-editor.css">
+</head>
 <body>
-  <section class="auth-screen" id="authScreen">
+  <section class="auth-screen" id="authScreen" hidden>
     <form class="auth-card" id="loginForm">
-      <img class="auth-mark" src="assets/sozdateli-logo.png" alt="Создатели">
+      <img class="auth-mark" src="assets/sozdateli-logo.png" width="1438" height="148" alt="Создатели">
       <h1>Вход в сервис</h1>
       <p class="auth-description">Введите данные доступа к рабочей области фидов.</p>
       <div class="auth-switch" id="authSwitch" hidden><button class="active" type="button" data-auth-mode="login">Вход</button><button type="button" data-auth-mode="register">Регистрация</button></div>
@@ -4785,13 +4807,13 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       </div>
     </form>
   </section>
-  <div class="server-auth-loading" id="serverAuthLoading" hidden><span>Открываем рабочую область…</span></div>
+  <div class="server-auth-loading" id="serverAuthLoading"><span>Открываем рабочую область…</span></div>
 
   <div class="app" id="appShell" hidden>
     <aside class="sidebar">
       <button id="mobileMenu" type="button" aria-expanded="false">Меню</button>
       <div class="brand">
-        <img class="brand-logo" src="assets/sozdateli-logo.png" alt="Создатели">
+        <img class="brand-logo" src="assets/sozdateli-logo.png" width="1438" height="148" alt="Создатели">
         <small>управление фидами</small>
       </div>
       <div class="workspace-switcher"><span>Рабочая область</span><strong>Создатели</strong></div>
@@ -5659,7 +5681,7 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
     let originalObjects = appState.originalObjects;
     let activePlatform = appState.activePlatform;
     let activePage = currentProject ? "source" : "projects";
-    let pageTransitionFrame = 0;
+
     let sortState = { key: "", direction: "asc" };
     let selectedId = "";
     let checkedIds = new Set();
@@ -7253,7 +7275,7 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
           <a class="feed-title" href="${escapeXml(href)}"><strong>${escapeXml(name)}</strong>
             <small>${["avito","cian","yandex","domclick"].includes(source.platform) ? `<span aria-hidden="true" class="platform-icon ${source.platform}"></span>` : ""}${escapeXml(platform)} · ${flatCount(health.count ?? source.objectCount ?? 0)}${health.count != null ? " в XML" : " в редакторе"}</small>
           </a>
-          <div><span class="health-badge" data-health="${health.level}">${escapeXml(health.label)}</span>
+          <div class="catalog-status"><span class="health-badge" data-health="${health.level}">${escapeXml(health.label)}</span>
             ${health.branded != null ? `<small>С подложкой · ${health.branded} из ${health.count}</small>` : ""}</div>
           <div><strong>${status}</strong>${frequency ? `<small>${escapeXml(frequency)}</small>` : ""}${detail ? `<small class="${source.syncFailed || source.error ? "sync-error" : ""}">${escapeXml(detail)}</small>` : ""}${source.syncFailed && success ? `<small>Успешно · ${success}</small>` : ""}</div>
           <div>${url ? `<a href="${escapeXml(url)}" target="_blank" rel="noreferrer" title="${escapeXml(url)}">Открыть XML ↗</a><button data-copy-feed="${escapeXml(url)}">Копировать ссылку</button>` : "Нет ссылки"}</div>
@@ -7398,13 +7420,7 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       document.querySelectorAll("[data-page]").forEach(section => {
         const isWorkflow = section.classList.contains("workflow-nav");
         section.classList.toggle("page-hidden", isWorkflow ? !currentProject : section.dataset.page !== activePage);
-        if (pageChanged) section.classList.remove("page-entering");
       });
-      if (pageChanged) {
-        window.cancelAnimationFrame(pageTransitionFrame);
-        const activeSection = document.querySelector(`[data-page="${activePage}"]:not(.workflow-nav)`);
-        if (activeSection) pageTransitionFrame = window.requestAnimationFrame(() => activeSection.classList.add("page-entering"));
-      }
       const workflowUnlocked = Boolean(currentProject && hasActiveSource());
       const stepOrder = Object.values(stepPages);
       const activeStepIndex = stepOrder.indexOf(activePage);
@@ -11054,7 +11070,6 @@ ${photos}
     }
     initializeAuth();
   </script>
-  <link rel="stylesheet" href="layout-editor.css">
   <script src="layout-editor.js"></script>
 </body>
 </html>

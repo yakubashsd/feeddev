@@ -79,6 +79,7 @@ const mimeTypes = {
   ".json": "application/json; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
+  ".woff2": "font/woff2",
   ".ttf": "font/ttf",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -1023,7 +1024,7 @@ function serveStatic(req, res, pathname) {
   }
   res.writeHead(200, {
     "Content-Type": mimeTypes[ext] || "application/octet-stream",
-    "Cache-Control": "no-store"
+    "Cache-Control": ext === ".woff2" ? "public, max-age=31536000, immutable" : "no-store"
   });
   if (body !== null) return res.end(body);
   fs.createReadStream(filePath).pipe(res);
