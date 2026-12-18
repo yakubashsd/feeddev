@@ -64,3 +64,19 @@ body:has(#layoutsPanel:not(.page-hidden)) .workflow-nav { display:none!important
 .le-properties [hidden], .le-selection[hidden], .le-safe-zone[hidden], #layoutsPanel .brand-layout-option[hidden] { display:none!important; }
 @media(max-width:1050px) { #layoutsPanel .layout-branding { grid-template-columns:minmax(0,1fr) 245px; } #layoutsPanel .brand-preview { padding:12px; } }
 @media(max-width:760px) { #layoutsPanel .layout-branding { grid-template-columns:1fr; } .le-properties { grid-column:1; grid-row:4; } #layoutsPanel .brand-preview { min-height:320px; } .le-footer { grid-row:5; } }
+
+.feed-mode #layoutsPanel :is(.le-hint,.le-footer p,.le-save-state,.brand-layout-option span,#brandLayoutSummary,.field-hint,.le-fields button,.field label) {
+  font-size:14px; line-height:1.45; color:#494949;
+}
+.feed-mode #layoutsPanel .le-toolbar { flex-wrap:wrap; gap:10px; padding:14px; }
+.feed-mode #layoutsPanel .le-toolbar strong,.feed-mode .le-properties h3 { font-size:17px }
+.feed-mode #layoutsPanel .le-toolbar button { min-height:38px; padding:7px 12px }
+.feed-mode #layoutsPanel .brand-layout-option { flex-basis:240px }
+.feed-mode .le-footer { gap:16px; padding:18px }
+.feed-mode .le-properties summary { padding:10px 0; cursor:pointer }
+@media(max-width:760px) {
+  .feed-mode #layoutsPanel .layout-branding { grid-template-columns:minmax(0,1fr) }
+  .feed-mode #layoutsPanel .layout-branding > * { min-width:0; max-width:100% }
+  .feed-mode #layoutsPanel .le-toolbar strong { flex-basis:100% }
+  .feed-mode #layoutsPanel .le-footer button { white-space:normal }
+}

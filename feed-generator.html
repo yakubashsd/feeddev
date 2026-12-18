@@ -4634,6 +4634,45 @@
       .feed-mode .feed-overview button { width:100% }
       .feed-mode .field input,.feed-mode .field select { font-size:16px }
     }
+    #previewHint:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; padding:16px; background:white; border-radius:8px }
+    #previewHint[hidden],#previewHint button[hidden] {display:none!important}
+    #layoutsPanel .brand-preview:has(#previewHint:not([hidden])) .le-stage {display:none}
+    #layoutsPanel .brand-preview:has(#previewHint:not([hidden])) {justify-content:center;min-height:240px}
+    #mobileMenu,#feedRoute:empty { display:none }
+    .feed-mode #feedRoute:not(:empty) { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:0 2px 14px; font-size:14px; color:#555 }
+    .feed-mode #feedRoute button { background:transparent; border:0; color:#171717; font-weight:600; padding:6px; min-height:36px }
+    .feed-mode #feedRoute button:hover { text-decoration:underline }
+    .feed-mode .table-headline { flex-wrap:wrap; gap:10px; align-items:center }
+    .feed-mode #flatTotal { margin-right:auto; font-size:15px }
+    .feed-mode .table-wrap:not(.show-ranges) .range-filter { display:none }
+    .feed-mode #toggleRanges[aria-expanded=true] { background:#171717; color:white }
+    .feed-mode .quality-panel:not(.resolved-hidden) { display:block; padding:18px 0; border:0; box-shadow:none }
+    .feed-mode .quality-panel.resolved-hidden { display:none!important }
+    .feed-mode .issue-card,.feed-mode .complex-row { padding:18px; border-radius:10px; gap:14px }
+    .feed-mode .issue-card p,.feed-mode .quality-meta,.feed-mode .monitor-notification-settings p,.feed-mode .feed-record small,.feed-mode .editor .muted,.feed-mode .editor-section-nav button { font-size:14px; line-height:1.55 }
+    .feed-mode .complex-row summary,.notification-details summary { font-size:15px; font-weight:600; padding:12px 0; cursor:pointer }
+    .feed-mode .complex-row [data-section-row] { padding-block:14px; border-top:1px solid #ddd }
+    .feed-mode .complex-row [data-section-row] label { font-size:14px; line-height:1.7 }
+    .feed-mode .complex-row [data-section-row] > div { flex:1 1 200px }
+    .feed-mode .monitor-add { display:flex; flex-wrap:wrap; align-items:end; gap:12px }
+    .feed-mode .monitor-add .field { flex:1 1 280px; min-width:0 }
+    .notification-details { margin:18px 0; padding:4px 16px; border:1px solid #ddd; border-radius:10px }
+    .feed-mode .editor .section-title { font-size:17px; margin-top:16px }
+    .feed-mode .editor-section-nav { flex-wrap:wrap }
+    .feed-mode .editor-section-nav button { padding:6px 9px }
+    .feed-mode .feed-error-popover.minimized { bottom:12px; right:12px }
+    .feed-mode .sidebar .nav-item[hidden],#useCurrentUrl[hidden] { display:none!important }
+    @media(max-width:760px) {
+      .feed-mode #mobileMenu { display:block; order:-1; margin-right:12px }
+      .feed-mode .sidebar { display:flex; align-items:center; gap:6px; padding:12px; flex-wrap:wrap }
+      .feed-mode .sidebar .brand { width:auto; flex:1; margin:0 }
+      .feed-mode .sidebar:not(.expanded) :is(.nav-item,.logout-btn,.nav-label) { display:none!important }
+      .feed-mode .sidebar.expanded .brand { flex-basis:60% }
+      .feed-mode .complex-row,.feed-mode .issue-card,.feed-mode .monitor-notification-settings,.feed-mode .object-filter-panel { grid-template-columns:minmax(0,1fr) }
+      .feed-mode .table-headline button { padding:8px; font-size:13px }
+      .feed-mode .complex-row input { max-width:100% }
+      .feed-mode .feed-error-popover.minimized { position:static; margin:12px; width:auto }
+    }
   </style>
 </head>
 <body>
@@ -4665,6 +4704,7 @@
 
   <div class="app" id="appShell" hidden>
     <aside class="sidebar">
+      <button id="mobileMenu" type="button" aria-expanded="false">Меню</button>
       <div class="brand">
         <img class="brand-logo" src="assets/sozdateli-logo.png" alt="Создатели">
         <small>управление фидами</small>
@@ -4694,6 +4734,7 @@
         <div class="top-status">Сервис работает</div>
       </div>
 
+      <nav id="feedRoute" aria-label="Следующий шаг"></nav>
       <nav class="workflow-nav" data-page="workflow" aria-label="Этапы работы с фидом">
         <button type="button" data-step=".source-panel"><span class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 18H6a3 3 0 0 1 0-6h2m8 0h2a3 3 0 1 1 0 6h-2"/><path d="M9 15h6"/></svg></span><span class="step-copy"><span class="step-number">01</span><span class="step-title">Источник</span></span></button>
         <button type="button" data-step=".complexes-panel"><span class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V6a2 2 0 0 1 2-2h8v16"/><path d="M14 9h4a2 2 0 0 1 2 2v9"/><path d="M8 8h2M8 12h2M8 16h2M17 13h1M17 17h1"/></svg></span><span class="step-copy"><span class="step-number">02</span><span class="step-title">ЖК и дома</span></span></button>
@@ -4789,8 +4830,10 @@
             <label for="monitorFeedUrl">Ссылка на фид для мониторинга</label>
             <input id="monitorFeedUrl" type="url" placeholder="https://site.ru/feed.xml">
           </div>
+          <button type="button" id="useCurrentUrl">Вставить ссылку этого фида</button>
           <button id="addMonitorFeedBtn" type="button" class="primary">Добавить фид</button>
         </div>
+        <details class="notification-details"><summary>Настроить уведомления Telegram и email</summary>
         <div class="monitor-notification-settings">
           <h3>Уведомления</h3>
           <p>Настройки применяются ко всем ссылкам этого списка. Сообщение отправляется при появлении новой ошибки или изменении её текста.</p>
@@ -4810,6 +4853,7 @@
           </div>
           <button id="saveMonitorNotifications" type="button">Сохранить уведомления</button>
         </div>
+        </details>
         <div class="monitor-summary" id="monitorSummary"></div>
         <div class="feeds-toolbar">
           <div class="monitor-filters">
@@ -4861,6 +4905,9 @@
 
       <section class="table-wrap" data-page="apartments">
         <div class="table-headline">
+          <strong id="flatTotal"></strong>
+          <button id="toggleRanges" type="button" aria-expanded="false">Цена и площадь</button>
+          <button id="clearFilters" type="button">Сбросить фильтры</button>
           <h2 class="panel-title">Квартиры</h2>
           <button id="resetChangesBtn" type="button" class="reset-inline" hidden>Сбросить правки</button>
         </div>
@@ -5066,6 +5113,7 @@
             <div id="brandLayoutPicker" class="brand-layout-picker"></div>
           </div>
           <div class="brand-preview">
+            <div id="previewHint" hidden><strong role="status"></strong><button type="button"></button></div>
             <canvas id="brandPreviewCanvas" width="960" height="640" tabindex="0" role="img" aria-label="Предпросмотр готовой планировки. Перетащите изображение или нажмите, чтобы открыть крупнее."></canvas>
             <div class="brand-preview-help">
               <strong>Предпросмотр первого изображения</strong>
@@ -5673,6 +5721,10 @@
       appShell.hidden = false;
       if (runtimeMode === "internal") {
         document.body.classList.add("feed-mode");
+        const issues = document.querySelector(".quality-panel");
+        issues.removeAttribute("data-page");
+        issues.classList.remove("page-hidden");
+        document.querySelector("#validatorResults").before(issues);
         document.querySelector(".generated-field").append(document.querySelector("#copyGeneratedLinkBtn"));
         document.querySelector("#copyGeneratedLinkBtn").textContent = "Копировать ссылку";
         if (projectSources.length > 1) {
@@ -6713,6 +6765,7 @@
 
     function renderRows() {
       const visible = filteredObjects();
+      document.querySelector("#flatTotal").textContent = "Показано " + visible.length + " из " + objects.length;
       if (!visible.length) {
         rows.innerHTML = `
           <tr>
@@ -7054,6 +7107,35 @@
       showToast(`Фид «${project.name}» удалён`);
     }
 
+    function closeMobileMenu() {
+      document.querySelector(".sidebar").classList.remove("expanded");
+      document.querySelector("#mobileMenu").setAttribute("aria-expanded", "false");
+    }
+    document.querySelector("#mobileMenu").onclick = event => {
+      const open = document.querySelector(".sidebar").classList.toggle("expanded");
+      event.currentTarget.setAttribute("aria-expanded", String(open));
+    };
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeMobileMenu();
+    });
+    document.querySelector("#toggleRanges").onclick = event => {
+      const open = document.querySelector(".table-wrap").classList.toggle("show-ranges");
+      event.currentTarget.setAttribute("aria-expanded", String(open));
+    };
+    function clearApartmentFilters() {
+      for (const id of ["search","priceFrom","priceTo","areaFrom","areaTo"]) document.getElementById(id).value = "";
+      for (const id of ["roomsFilter","statusFilter","issueFilter"]) document.getElementById(id).value = "all";
+      syncFilterRanges();
+      renderRows();
+    }
+    document.querySelector("#clearFilters").onclick = clearApartmentFilters;
+    document.querySelector("#useCurrentUrl").onclick = () => {
+      const url = appState.generatedLink || publishedUrlForSource(getActiveSource());
+      if (!url) return showToast("Сначала опубликуйте фид");
+      const input = document.querySelector("#monitorFeedUrl");
+      input.value = url;
+      input.focus();
+    };
     function renderPage() {
       const titles = { projects: "Проекты фидов", source: "Источники", complexes: "ЖК и дома", apartments: "Квартиры", branding: "Шаблон планировок", validator: "Проверка фида", results: "Результаты и ссылки", feeds: "Мониторинг", billing: "Тариф и оплата" };
       if (pageRequiresActiveSource(activePage) && !hasActiveSource()) activePage = "source";
@@ -7061,6 +7143,17 @@
       const previousPage = shell.dataset.activePage || "";
       const pageChanged = previousPage !== activePage;
       shell.dataset.activePage = activePage;
+      const route = document.querySelector("#feedRoute");
+      const next = {
+        source: ["complexes","Проверить дома"], complexes: ["apartments","Открыть квартиры"],
+        apartments: ["branding","Настроить планировки"], branding: ["validator","Проверить фид"],
+        validator: ["results","Перейти к публикации"], results: ["feeds","Открыть мониторинг"]
+      }[activePage];
+      const source = getActiveSource();
+      route.innerHTML = source && runtimeMode === "internal" && next
+        ? `<span>${escapeXml(platformProfiles[activePlatform]?.name || "Фид")} · ${flatCount(objects.length)}</span><button type="button" data-next="${next[0]}">${next[1]} →</button>` : "";
+      document.querySelector("#useCurrentUrl").hidden = !appState.generatedLink;
+      if (pageChanged) closeMobileMenu();
       shell.classList.toggle("feeds-mode", activePage !== "apartments");
       shell.classList.toggle("validator-mode", activePage === "validator");
       shell.classList.toggle("project-list-mode", activePage === "projects");
@@ -7118,6 +7211,7 @@
         else button.removeAttribute("aria-current");
       });
       document.querySelector(".workspace-switcher strong").textContent = currentProject?.name || "Все проекты";
+      if (activePage === "validator") renderQualitySummary();
       if (activePage === "projects") renderProjects();
       if (["source", "validator", "results"].includes(activePage) && pageChanged) renderFeedValidator();
       if (activePage === "complexes") renderComplexes();
@@ -7125,7 +7219,12 @@
       if (activePage === "billing") renderBilling();
     }
 
+    document.querySelector("#feedRoute").onclick = event => {
+      const next = event.target.closest("[data-next]")?.dataset.next;
+      if (next) document.querySelector('[data-nav="' + next + '"]').click();
+    };
     function switchPage(page) {
+      closeMobileMenu();
       if (runtimeMode === "internal" && page === "projects" && currentProject) {
         flushProjectStateSync().then(saved => { if (saved) location.assign(location.pathname); });
         return;
@@ -8118,10 +8217,21 @@
       const canvas = document.querySelector("#brandPreviewCanvas");
       if (!canvas) return;
       const requestId = ++brandPreviewRequestId;
+      const previewHint = document.querySelector("#previewHint");
+      function hint(text, action) {
+        previewHint.hidden = !text;
+        previewHint.querySelector("strong").textContent = text;
+        const button = previewHint.querySelector("button");
+        button.hidden = !action;
+        button.textContent = action === "retry" ? "Повторить загрузку" : "Выбрать подложку";
+        button.onclick = () => action === "retry" ? renderBrandPreview() : document.querySelector("#brandBadgeFileInput").click();
+      }
+      hint("Загрузка предпросмотра…");
       brandPreviewImages = null;
       const context = canvas.getContext("2d");
       context.clearRect(0, 0, canvas.width, canvas.height);
       if (!brandBadgeDataUrl) {
+        hint("Добавьте подложку для планировок", "upload");
         brandStatus("Выберите подложку для текущего фида. Если у вас файл AI, экспортируйте его в PNG или SVG и загрузите сюда.");
         return;
       }
@@ -8130,10 +8240,12 @@
         try {
           const badgeImage = await loadImageForCanvas(brandBadgeDataUrl);
           if (requestId !== brandPreviewRequestId) return;
+          hint("");
           drawBrandBadgePreview(badgeImage, canvas);
           brandStatus("Подложка загружена. Добавьте ссылку на планировку в объект, чтобы увидеть итоговое наложение.");
         } catch (error) {
           if (requestId !== brandPreviewRequestId) return;
+          hint("Не удалось открыть подложку", "upload");
           brandStatus(`${error.message} Проверьте формат файла подложки.`);
         }
         return;
@@ -8148,9 +8260,11 @@
         if (requestId !== brandPreviewRequestId) return;
         brandPreviewImages = { baseImage, badgeImage, target, sourceUrl, targetId: target.externalId || "" };
         drawBrandPreviewFrame();
+        hint("");
         brandStatus(`Предпросмотр по объекту ${target.externalId || "без ID"}: планировка размещена поверх подложки. После применения сервис создаст JPG-ссылки на готовые макеты.`);
       } catch (error) {
         if (requestId !== brandPreviewRequestId) return;
+        hint("Не удалось загрузить изображение", "retry");
         brandStatus(`${error.message} Проверьте, что ссылка ведет на PNG, JPG, WebP или SVG.`);
       }
     }
@@ -9635,7 +9749,7 @@ ${photos}
         node.innerHTML = `<div class="issue-empty">Ошибок не найдено. Финальная выгрузка доступна ниже: можно скачать XML или сгенерировать новую ссылку.</div>`;
         return;
       }
-      node.innerHTML = groups.slice(0, 5).map(group => `
+      node.innerHTML = groups.map(group => `
         <div class="issue-card">
           <div>
             <strong>${escapeXml(group.guide.label)} · ${group.count}</strong>
@@ -9667,8 +9781,8 @@ ${photos}
       }
       if (issues) {
         panel.classList.remove("resolved-hidden");
-        title.textContent = `Нужно исправить: ${issues}`;
-        meta.textContent = `Готово к выгрузке: ${ready} из ${objects.length}. Ниже журнал ошибок, причины и рекомендуемые действия. Для точечной работы используйте фильтр «Ошибка».`;
+        title.textContent = `Замечания по полям · ${issues}`;
+        meta.textContent = `Готово к выгрузке: ${ready} из ${objects.length}. Выберите группу, чтобы открыть соответствующие квартиры.`;
       } else {
         panel.classList.add("resolved-hidden");
       }
@@ -10472,7 +10586,9 @@ ${photos}
       const button = event.target.closest("[data-filter-issue]");
       if (!button) return;
       const select = document.querySelector("#issueFilter");
+      clearApartmentFilters();
       select.value = button.dataset.filterIssue;
+      switchPage("apartments");
       renderRows();
       document.querySelector(".table-wrap").scrollIntoView({ behavior: "smooth", block: "start" });
       showToast(`Показаны объекты: ${button.textContent.replace(/^Показать\s+/, "")}`);
