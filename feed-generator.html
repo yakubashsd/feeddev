@@ -4683,6 +4683,14 @@
     .feed-mode [data-health=bad] {color:#a32222;background:#ffeded;border-color:transparent}
     .feed-row .health-badge {display:inline-block;margin-bottom:6px}
     .feed-row .feed-title strong {font-size:18px}
+    .feed-row .platform-icon {
+      display:inline-block; width:22px; height:22px; margin-right:6px;
+      vertical-align:middle; background:center / contain no-repeat; border-radius:5px;
+    }
+    .platform-icon.avito {background-image:url(/assets/avito.png); background-size:125%}
+    .platform-icon.cian {background-image:url(/assets/cian.png); background-size:275%}
+    .platform-icon.yandex {background-image:url(/assets/yandex.png); background-size:140%}
+    .platform-icon.domclick {background-image:url(/assets/domclick.png)}
     .feed-row .feed-title {display:flex;flex-direction:column;align-items:flex-start}
     .feed-mode #projectList {grid-row:3}
     @media(max-width:620px){.feed-mode #projectList {grid-row:4}}
@@ -7163,7 +7171,7 @@
           : source.error ? "Ошибка загрузки источника" : last ? "Обновлён " + last : "";
         return `<article class="feed-row">
           <a class="feed-title" href="${escapeXml(href)}"><span class="health-badge" data-health="${health.level}">${escapeXml(health.label)}</span><strong>${escapeXml(name)}</strong>
-            <small>${escapeXml(platform)} · ${flatCount(health.count ?? source.objectCount ?? 0)}${health.count != null ? " в XML" : " в редакторе"}</small>
+            <small>${["avito","cian","yandex","domclick"].includes(source.platform) ? `<span aria-hidden="true" class="platform-icon ${source.platform}"></span>` : ""}${escapeXml(platform)} · ${flatCount(health.count ?? source.objectCount ?? 0)}${health.count != null ? " в XML" : " в редакторе"}</small>
             ${health.branded != null ? `<small>С подложкой · ${health.branded} из ${health.count}</small>` : ""}</a>
           <div><strong>${status}</strong>${frequency ? `<small>${escapeXml(frequency)}</small>` : ""}${detail ? `<small class="${source.syncFailed || source.error ? "sync-error" : ""}">${escapeXml(detail)}</small>` : ""}</div>
           <div>${url ? `<a href="${escapeXml(url)}" target="_blank" rel="noreferrer" title="${escapeXml(url)}">${escapeXml(url)}</a><button data-copy-feed="${escapeXml(url)}">Копировать ссылку</button>` : "Ещё не опубликован"}</div>
