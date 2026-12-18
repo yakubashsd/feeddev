@@ -174,7 +174,7 @@ test('section editor saves separate IDs and validation uses the exported values'
       buildCianXml: codec.buildCianXml, buildYandexXml: codec.buildYandexXml };
     vm.runInNewContext([
       extract('    function escapeXml(', '    function cdata('),
-      extract('    function complexGroups()', '    function saveProjectSources()'),
+      extract('    function flatCount(', '    function saveProjectSources()'),
       extract('    function resolveSectionIds(', '    function photoList('),
       extract('    function validateFeedForPlatform(', '    function renderFeedValidator('),
       extract('    document.querySelector("#complexList").addEventListener', '    document.querySelectorAll("[data-editor-anchor]").forEach')

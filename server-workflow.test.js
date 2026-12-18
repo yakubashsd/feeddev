@@ -57,6 +57,28 @@ test('isolated server: login, project, layout upload, Avito publication and upda
   assert.deepEqual(cian.sectionIdRules, rules);
   const feeds = await api('/api/feeds', 'GET');
   assert.deepEqual(feeds.feeds.find(feed => feed.slug === cian.slug).sectionIdRules, rules);
+  const publish = items => api('/api/feeds?slug=' + cian.slug, 'PUT', {
+    platform: 'cian', sourceType: 'file', projectId: project.id, xml: codec.buildCianXml(items)
+  });
+  const visibility = (key, hidden, ids) => api('/api/feeds/' + cian.slug + '/visibility', 'PUT', { key, hidden, ids });
+  const visible = async () => {
+    const xml = await (await fetch(cian.url)).text();
+    return require('./feed-platform-sync').blocks(xml, 'cian').map(entry => entry.id);
+  };
+  const one = { ...item, complexName: 'Берег' };
+  const two = { ...item, externalId: '2', complexName: 'Парк' };
+  await publish([one, two]);
+  await visibility('берег', true, ['1']);
+  assert.deepEqual(await visible(), ['2']);
+  await publish([one, two, { ...one, externalId: '3' }]);
+  assert.deepEqual(await visible(), ['2']);
+  await visibility('парк', true, ['2']);
+  assert.deepEqual(await visible(), []);
+  assert.equal(codec.parseXmlFile(await (await fetch(record.url)).text()).objects.length, 1);
+  await visibility('берег', false, []);
+  assert.deepEqual(await visible(), ['1', '3']);
+  await visibility('парк', false, []);
+  assert.deepEqual(await visible(), ['1', '2', '3']);
   const scriptResponse = await fetch(`${base}/section-id-rules.js`, { headers: { cookie } });
   assert.equal(scriptResponse.status, 200);
   const schedule = await api(`/api/feeds/${record.slug}/schedule`, 'PUT', { interval: '720' });

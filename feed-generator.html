@@ -4537,6 +4537,25 @@
       .feed-error-popover { right:14px; bottom:14px; width:min(360px,calc(100vw - 28px)); }
       .feed-error-body { max-height:250px; }
     }
+    .source-record > * { min-width:0; overflow-wrap:anywhere }
+    .source-record .source-actions { flex-wrap:wrap }
+    .source-record [data-copy-feed], [data-issue-id] { margin-top:5px; font-size:12px; min-height:32px; padding:4px 8px }
+    #loadStatus:empty { display:none }
+    @media(max-width:1550px){
+      .source-record { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.6fr) 85px 100px }
+      .source-record .source-actions { grid-column:1/-1; justify-content:flex-start }
+    }
+    @media(max-width:1050px){
+      .source-record,.complex-row { grid-template-columns:repeat(2,minmax(0,1fr)) }
+      .sidebar .nav-item { flex:0 0 auto; display:flex }
+      .sidebar .nav-item[hidden],.sidebar .nav-item::before { display:none }
+    }
+    @media(max-width:620px){
+      .sidebar { display:flex; flex-wrap:wrap; height:auto; position:static }
+      .sidebar .nav-item { flex:0 0 calc(50% - 5px); justify-content:flex-start; min-width:0 }
+      .source-record,.complex-row { grid-template-columns:minmax(0,1fr) }
+      .source-record .source-actions button { flex:1 1 auto }
+    }
   </style>
 </head>
 <body>
@@ -4670,7 +4689,7 @@
           <input id="fileInput" class="file-input" type="file" accept=".json,.xml,.csv,text/xml,application/xml,application/json,text/csv">
         </div>
         </fieldset>
-        <div id="loadStatus" class="source-status">Выберите рабочий фид — поля источника включатся для его редактирования.</div>
+        <div id="loadStatus" class="source-status"></div>
         <div class="detected-source" id="detectedSource">
           <div class="detected-card primary"><span>Формат</span><strong id="detectedPlatform">Не загружен</strong></div>
           <div class="detected-card"><span>Источник</span><strong id="detectedProvider">-</strong></div>
@@ -5500,7 +5519,7 @@
     let brandProfiles = loadBrandProfiles();
     let changeLog = loadChangeLog();
     let pendingSingleEdit = null;
-    let publishedComplexes = new Set(JSON.parse(localStorage.getItem(complexStatusStorageKey) || "[]"));
+
     let projectSources = JSON.parse(localStorage.getItem(projectSourcesStorageKey) || "[]");
     let sourceWorkspaces = readSourceWorkspaces();
     let activeSourceId = localStorage.getItem(activeSourceStorageKey) || "";
@@ -5938,7 +5957,7 @@
     function save() {
       const activeSource = getActiveSource();
       if (activeSource) {
-        appState.feedUrl = document.querySelector("#feedUrl")?.value || activeSource.url || appState.feedUrl || "";
+        appState.feedUrl = activeSource.url || appState.feedUrl || "";
       }
       appState.feedName = document.querySelector("#feedName") ? document.querySelector("#feedName").value : appState.feedName || "";
       appState.serverBaseUrl = document.querySelector("#serverBaseUrl")?.value || appState.serverBaseUrl || "";
@@ -6620,6 +6639,10 @@
       renderBulkStatus();
     }
 
+    function flatCount(count) {
+      return count + " " + ({one:"квартира",few:"квартиры",many:"квартир"}[new Intl.PluralRules("ru").select(count)] || "квартир");
+    }
+
     function complexGroups() {
       const groups = new Map();
       objects.forEach(item => {
@@ -6636,12 +6659,14 @@
     function renderComplexes() {
       const query = document.querySelector("#complexSearch")?.value.trim().toLowerCase() || "";
       const groups = complexGroups();
-      const visible = groups.filter(group => [group.name, ...group.houses].join(" ").toLowerCase().includes(query));
+      const visible = groups.filter(group => [group.name, ...group.houses, ...group.items.map(item => item.sectionNumber)].join(" ").toLowerCase().includes(query));
       const ready = groups.filter(group => !group.items.some(item => requiredIssues(item).length)).length;
       document.querySelector("#complexSummary").innerHTML = `<div><strong>${groups.length}</strong><span>жилых комплексов</span></div><div><strong>${objects.length}</strong><span>квартир</span></div><div><strong>${ready}</strong><span>готовы к выгрузке</span></div>`;
       document.querySelector("#complexList").innerHTML = visible.map(group => {
         const issues = group.items.reduce((sum, item) => sum + requiredIssues(item).length, 0);
-        const isPublished = publishedComplexes.has(group.key);
+        const source = getActiveSource();
+        const linked = Boolean(source?.publishedFeedId || source?.publishedUrl);
+        const isPublished = linked && !source.hiddenComplexes?.some(rule => rule.key === group.key);
         const sections = [...new Set(group.items.map(item => String(item.sectionNumber || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru", { numeric: true }));
         const rules = SectionIdRules.sanitize(getActiveSource()?.sectionIdRules);
         const sectionRows = sections.map(section => {
@@ -6652,11 +6677,11 @@
           return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0" data-section-row data-complex="${escapeXml(group.name)}" data-section="${escapeXml(section)}"><div style="min-width:120px"><strong>${escapeXml(section)} · ${count} кв.</strong><br><small>Исходные ID: ЖК ${escapeXml(sourceIds("complexId"))}; дом ${escapeXml(sourceIds("houseId"))}</small></div><label>ID ЖК<br><input data-section-complex-id value="${escapeXml(rule?.complexId || "")}" placeholder="Из исходного фида" style="width:160px"></label><label>ID дома<br><input data-section-house-id value="${escapeXml(rule?.houseId || "")}" placeholder="Из исходного фида" style="width:160px"></label><button type="button" data-save-section-ids>Сохранить</button></div>`;
         }).join("");
         return `<article class="complex-row">
-          <div><strong>${escapeXml(group.name)}</strong><small>${group.houses.size} ${group.houses.size === 1 ? "дом" : "дома"} · ${group.items.length} квартир</small></div>
+          <div><strong>${escapeXml(group.name)}</strong><small>${group.houses.size} ${group.houses.size === 1 ? "дом" : "дома"} · ${flatCount(group.items.length)}</small></div>
           <div class="complex-houses">${[...group.houses].slice(0, 3).map(house => `<span>${escapeXml(house)}</span>`).join("")}</div>
           <span class="catalog-state">${issues ? `${issues} замечаний` : "Данные заполнены"}</span>
           <button type="button" data-complex-apartments="${escapeXml(group.name)}">Квартиры</button>
-          <button type="button" class="${isPublished ? "" : "primary"}" data-complex-publish="${group.key}">${isPublished ? "Снять с публикации" : "Опубликовать"}</button>
+          <button type="button" class="${isPublished ? "" : "primary"}" data-complex-publish="${escapeXml(group.key)}">${!linked ? "К публикации" : isPublished ? "Снять с публикации" : "Вернуть в фид"}</button>
           ${sections.length && ["cian", "yandex"].includes(activePlatform) ? `<div style="grid-column:1 / -1"><details><summary>Изменить ID по секциям</summary><p>Пустые поля сохраняют значения из исходного фида. После изменения опубликуйте фид заново.</p>${sectionRows}</details></div>` : ""}
         </article>`;
       }).join("") || `<div class="project-empty"><h3>${query ? "Ничего не найдено" : "ЖК появятся после загрузки фида"}</h3><p>${query ? "Измените поисковый запрос." : "Подключите XML в разделе «Источники»."}</p></div>`;
@@ -6671,7 +6696,7 @@
     }
 
     async function restoreSourcePublishedLinks() {
-      if (!currentProject || !projectSources.some(source => !publishedUrlForSource(source))) return;
+      if (!currentProject || !projectSources.length) return;
       try {
         const response = await fetch("/api/feeds", { credentials: "same-origin", cache: "no-store" });
         if (!response.ok) return;
@@ -6679,10 +6704,16 @@
         const feeds = Array.isArray(data.feeds) ? data.feeds : [];
         let changed = false;
         for (const source of projectSources) {
-          if (publishedUrlForSource(source) || !source.url) continue;
+          if (publishedUrlForSource(source)) {
+            const record = feeds.find(feed => feed.slug === (source.publishedFeedId || feedSlugFromUrl(publishedUrlForSource(source))));
+            if (record) source.hiddenComplexes = record.hiddenComplexes || [];
+            continue;
+          }
+          if (!source.url) continue;
           const matches = feeds.filter(feed => (String(feed.projectId || "") === String(currentProject.id) || (runtimeMode === "internal" && !feed.projectId))
             && normalizeFeedUrl(feed.sourceUrl) === normalizeFeedUrl(source.url));
           if (matches.length !== 1 || !matches[0].url) continue;
+          source.hiddenComplexes = matches[0].hiddenComplexes || [];
           source.publishedUrl = matches[0].url;
           source.publishedFeedId = matches[0].slug || feedSlugFromUrl(matches[0].url);
           if (sourceWorkspaces[source.id]) {
@@ -6695,6 +6726,7 @@
           }
           changed = true;
         }
+        if (typeof activePage !== "undefined" && activePage === "complexes") renderComplexes();
         if (changed) {
           localStorage.setItem(sourceWorkspacesStorageKey, JSON.stringify(sourceWorkspaces));
           saveProjectSources();
@@ -6710,6 +6742,20 @@
 
     function sourceIntervalLabel(value) {
       return ({ manual: "Вручную", 60: "Каждый час", 180: "Каждые 3 часа", 360: "Каждые 6 часов", 720: "Каждые 12 часов", 1440: "Каждые сутки" })[value] || "Вручную";
+    }
+
+    function updateSourceMode() {
+      const source = getActiveSource();
+      const input = document.querySelector("#feedUrl");
+      const file = source && !/^https?:/i.test(source.url) && !input.value.trim();
+      const interval = document.querySelector("#sourceInterval");
+      interval.disabled = Boolean(file);
+      if (file) interval.value = "manual";
+      input.placeholder = file ? "Вставьте ссылку для автообновления" : "https://site.ru/feed.xml";
+      if (source) {
+        document.querySelector("#importBtn").textContent = file ? "Заменить XML" : "Загрузить XML заново";
+        document.querySelector("#loadUrlBtn").textContent = file ? "Сохранить название" : "Сохранить настройки";
+      }
     }
 
     function renderSourceWorkspace() {
@@ -6731,7 +6777,7 @@
       if (select) {
         select.innerHTML = `<option value="">Выберите фид для работы</option>${projectSources.map(item => {
           const platform = platformProfiles[item.platform]?.name || "Фид";
-          return `<option value="${escapeXml(item.id)}">${escapeXml(item.name || platform)} · ${item.objectCount || 0} квартир</option>`;
+          return `<option value="${escapeXml(item.id)}">${escapeXml(item.name || platform)} · ${flatCount(item.objectCount || 0)}</option>`;
         }).join("")}`;
         select.value = source?.id || "";
       }
@@ -6761,9 +6807,11 @@
         document.querySelector("#sourceInterval").value = "manual";
       }
 
+      if (source && !/^https?:/i.test(source.url)) document.querySelector("#feedUrl").value = "";
+      updateSourceMode();
       if (links) links.hidden = !source;
       if (sourceUrl && source) {
-        sourceUrl.href = source.url;
+        if (/^https?:/i.test(source.url)) sourceUrl.href = source.url; else sourceUrl.removeAttribute("href");
         sourceUrl.textContent = source.url;
         sourceUrl.title = source.url;
       }
@@ -6792,12 +6840,12 @@
           ? `<a href="${escapeXml(url)}" target="_blank" rel="noreferrer" title="${escapeXml(url)}">${escapeXml(url)}</a>`
           : `<small>${escapeXml(emptyLabel)}</small>`;
         return `<article class="source-record ${selected ? "is-selected" : ""}">
-          <div><span class="source-field-label">Исходная ссылка</span><strong>${escapeXml(source.name || platform)}</strong>${linkMarkup(sourceUrl, "Источник не указан")}</div>
-          <div><span class="source-field-label">Формат</span><strong>${platform}</strong><small>${source.objectCount || 0} квартир · ${sourceIntervalLabel(source.interval)}</small></div>
-          <div><span class="source-field-label">Постоянная ссылка</span>${linkMarkup(publishedUrl, "Ещё не опубликована")}</div>
-          <span class="source-health">${source.error ? "Ошибка" : "Работает"}</span>
+          <div><span class="source-field-label">Исходная ссылка</span><strong>${escapeXml(source.name || platform)}</strong>${linkMarkup(sourceUrl, sourceUrl || "Источник не указан")}</div>
+          <div><span class="source-field-label">Формат</span><strong>${platform}</strong><small>${flatCount(source.objectCount || 0)} · ${sourceIntervalLabel(/^https?:/i.test(sourceUrl) ? source.interval : "manual")}</small></div>
+          <div><span class="source-field-label">Постоянная ссылка</span>${linkMarkup(publishedUrl, "Ещё не опубликована")}${publishedUrl ? `<button type="button" data-copy-feed="${escapeXml(publishedUrl)}">Копировать ссылку</button>` : ""}</div>
+          <span class="source-health">${source.error ? "Ошибка загрузки" : "Загружен"}</span>
           <span><small>${escapeXml(source.error || updated)}</small></span>
-          <div class="source-actions"><button type="button" data-source-select="${source.id}" aria-pressed="${selected}">${selected ? "Выбран" : "Выбрать"}</button><button type="button" data-source-sync="${source.id}">Обновить</button><button type="button" data-source-remove="${source.id}" aria-label="Удалить источник">Удалить</button></div>
+          <div class="source-actions"><button type="button" data-source-select="${source.id}" aria-pressed="${selected}">${selected ? "Выбран" : "Выбрать"}</button><button type="button" data-source-sync="${source.id}">${/^https?:/i.test(sourceUrl) ? "Обновить" : "Заменить XML"}</button><button type="button" data-source-remove="${source.id}" aria-label="Удалить источник">Удалить</button></div>
         </article>`;
       }).join("") || `<div class="source-empty">Источников пока нет. Добавьте первую ссылку или загрузите XML-файл.</div>`;
     }
@@ -6877,7 +6925,7 @@
         const activeSection = document.querySelector(`[data-page="${activePage}"]:not(.workflow-nav)`);
         if (activeSection) pageTransitionFrame = window.requestAnimationFrame(() => activeSection.classList.add("page-entering"));
       }
-      const workflowUnlocked = Boolean(currentProject && hasActiveSource() && sourceSelectionAcknowledged);
+      const workflowUnlocked = Boolean(currentProject && hasActiveSource());
       const stepOrder = Object.values(stepPages);
       const activeStepIndex = stepOrder.indexOf(activePage);
       document.querySelectorAll("[data-nav]").forEach(item => {
@@ -9238,7 +9286,7 @@ ${photos}
       results.innerHTML = findings.map(item => `
         <article class="validator-result ${item.severity}">
           <div><strong>${escapeXml(item.title)}</strong><span class="muted">${item.severity === "error" ? "Нужно исправить" : item.severity === "warning" ? "Проверьте" : "Готово"}</span></div>
-          <p>${escapeXml(item.message)}${item.ids?.length ? `<br><b>Объекты:</b> ${escapeXml(item.ids.slice(0, 12).join(", "))}${item.ids.length > 12 ? "…" : ""}` : ""}</p>
+          <p>${escapeXml(item.message)}${item.ids?.length ? `<br><b>Объекты:</b> ${item.ids.slice(0, 12).map(id => `<button type="button" data-issue-id="${escapeXml(id)}">${escapeXml(id)}</button>`).join(" ")}${item.ids.length > 12 ? "…" : ""}` : ""}</p>
         </article>`).join("");
     }
 
@@ -9335,7 +9383,8 @@ ${photos}
       const groups = issueGroups();
       const platformErrors = platformErrorFindings();
       const issueTotal = groups.reduce((sum, group) => sum + group.count, 0);
-      const objectsWithIssues = objects.filter(item => requiredIssues(item).length).length;
+      const affectedIds = new Set(platformErrors.flatMap(item => item.ids || []));
+      const objectsWithIssues = objects.filter(item => affectedIds.has(item.externalId) || requiredIssues(item).length).length;
       const hasErrors = Boolean(issueTotal || platformErrors.length);
       panel.classList.toggle("is-clean", !hasErrors);
       panel.classList.toggle("minimized", feedErrorPanelMinimized);
@@ -9346,7 +9395,7 @@ ${photos}
       document.querySelector("#feedErrorToggle").setAttribute("aria-expanded", feedErrorPanelMinimized ? "false" : "true");
       document.querySelector("#feedErrorTitle").textContent = hasErrors ? `Ошибки фида: ${issueTotal + platformErrors.length}` : "Фид без ошибок";
       document.querySelector("#feedErrorMeta").textContent = hasErrors
-        ? `${objectsWithIssues} ${pluralRu(objectsWithIssues, "объект", "объекта", "объектов")} требуют внимания`
+        ? (objectsWithIssues ? `Нужно проверить ${flatCount(objectsWithIssues)}` : "Проверьте структуру XML")
         : `${objects.length} ${pluralRu(objects.length, "объект", "объекта", "объектов")} готовы к работе`;
 
       const body = document.querySelector("#feedErrorBody");
@@ -9482,6 +9531,15 @@ ${photos}
       const interval = fromForm ? document.querySelector("#sourceInterval").value : existingSource?.interval || "manual";
       const name = fromForm ? document.querySelector("#sourceName").value.trim() : existingSource?.name || "";
       const requestedPlatform = fromForm ? document.querySelector("#sourcePlatform").value : existingSource?.requestedPlatform || "auto";
+      if (fromForm && existingSource && !/^https?:/i.test(existingSource.url) && !url) {
+        existingSource.name = name || existingSource.name;
+        existingSource.interval = "manual";
+        save();
+        renderAll();
+        const saved = await flushProjectStateSync();
+        setLoadStatus(saved ? "Файл обновляется вручную. Для автообновления подключите ссылку." : "Не удалось сохранить проект", saved ? "ok" : "bad");
+        return;
+      }
       if (!url) {
         setLoadStatus("Вставьте ссылку на XML-фид.", "bad");
         return;
@@ -9524,10 +9582,13 @@ ${photos}
       document.querySelector("#loadUrlBtn").classList.add("loading");
       document.querySelector("#loadUrlBtn").textContent = "Загружаю...";
       try {
+        const targetId = activeSourceId;
         const text = await fetchFeedXmlByUrl(url);
+        if (activeSourceId !== targetId) return;
         const parsed = parseXmlFile(text, url);
         if (!parsed.objects.length) throw new Error("В XML не найдено объектов");
         if (fromForm) await savePublishedSchedule(existingSource, interval, url);
+        if (activeSourceId !== targetId) return;
         const id = existingSource?.id || crypto.randomUUID();
         activePlatform = parsed.platform;
         activeMonitorPlatform = parsed.platform;
@@ -9601,7 +9662,7 @@ ${photos}
         renderAll();
         const correction = requestedPlatform !== "auto" && requestedPlatform !== parsed.platform ? ` Выбранный тип скорректирован на ${platformProfiles[parsed.platform].name}.` : "";
         setLoadStatus(`Источник синхронизирован. Определено: ${platformProfiles[activePlatform].name}. Получено квартир: ${parsed.objects.length}.${correction}`, "ok");
-        showToast(`Источник обновлён: ${parsed.objects.length} квартир`);
+        showToast(`Источник обновлён: ${flatCount(parsed.objects.length)}`);
       } catch (error) {
         if (existingSource) {
           existingSource.error = error.message;
@@ -9622,7 +9683,7 @@ ${photos}
       if (!currentProject || !hasActiveSource() || document.hidden || loadFeedFromUrl.running || document.querySelector('#sourceEditorFields')?.contains(document.activeElement)) return;
       const now = Date.now();
       const due = getActiveSource();
-      if (due?.publishedFeedId || due?.publishedUrl) return;
+      if (!/^https?:/i.test(due?.url) || due?.publishedFeedId || due?.publishedUrl) return;
       if (due?.interval === "manual" || now - new Date(due?.updatedAt || 0).getTime() < Number(due?.interval || 0) * 60 * 1000) return;
       if (due) await loadFeedFromUrl(due.id);
     }
@@ -9632,14 +9693,17 @@ ${photos}
       renderValidation();
       const platformErrors = validateFeedForPlatform(activePlatform).filter(item => item.severity === "error");
       const bad = objects.flatMap(item => requiredIssues(item).map(issue => `${item.externalId || "без ID"}: ${issue}`));
-      const blob = new Blob([buildXml(objects, activePlatform)], { type: "application/xml;charset=utf-8" });
+      const hidden = getActiveSource()?.hiddenComplexes || [];
+      const excludedIds = new Set(hidden.flatMap(rule => rule.ids || []));
+      const included = new Set(complexGroups().filter(group => !hidden.some(rule => rule.key === group.key)).flatMap(group => group.items));
+      const blob = new Blob([buildXml(objects.filter(item => included.has(item) && !excludedIds.has(String(item.externalId))), activePlatform)], { type: "application/xml;charset=utf-8" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
       link.download = `${platformProfiles[activePlatform].downloadPrefix}-${new Date().toISOString().slice(0, 10)}.xml`;
       link.click();
       URL.revokeObjectURL(link.href);
       showToast(platformErrors.length || bad.length
-        ? `XML скачан с предупреждениями: ${platformErrors.length + bad.length}`
+        ? `XML скачан. Ошибок и замечаний — ${platformErrors.length + bad.length}`
         : "XML скачан");
     }
 
@@ -9874,6 +9938,7 @@ ${photos}
         });
         appState.serverBaseUrl = new URL(publishedFeed.url).origin;
         appState.generatedFeedId = publishedFeed.id;
+        if (getActiveSource()) getActiveSource().hiddenComplexes = publishedFeed.hiddenComplexes || [];
         appState.generatedLink = publishedFeed.url;
         if (brandBadgeDataUrl) {
           try {
@@ -9893,7 +9958,7 @@ ${photos}
         renderDetectedSource();
         const warningCount = platformErrors.length + bad.length;
         showToast(warningCount
-          ? `${hadPublishedId ? "Ссылка обновлена" : "Фид опубликован"} с предупреждениями: ${warningCount}`
+          ? `${hadPublishedId ? "Ссылка обновлена" : "Фид опубликован"}. Ошибок и замечаний — ${warningCount}`
           : hadPublishedId ? "Постоянная ссылка обновлена" : "Фид опубликован");
         return;
       } catch (error) {
@@ -10118,6 +10183,19 @@ ${photos}
         return Object.fromEntries(headers.map((key, index) => [key, values[index] || ""]));
       });
     }
+
+    document.querySelector("#validatorResults").addEventListener("click", event => {
+      const id = event.target.closest("[data-issue-id]")?.dataset.issueId;
+      if (!id || !objects.some(item => item.externalId === id)) return;
+      checkedIds.clear();
+      selectedId = id;
+      document.querySelector("#search").value = id;
+      for (const field of ["statusFilter","roomsFilter","issueFilter"]) document.getElementById(field).value = "all";
+      for (const field of ["priceFrom","priceTo","areaFrom","areaTo"]) document.getElementById(field).value = "";
+      switchPage("apartments");
+      renderAll();
+      document.querySelector(".editor")?.scrollIntoView({block:"nearest"});
+    });
 
     rows.addEventListener("click", event => {
       const checkbox = event.target.closest(".row-check");
@@ -10403,7 +10481,17 @@ ${photos}
       const syncButton = event.target.closest("[data-source-sync]");
       const removeButton = event.target.closest("[data-source-remove]");
       if (selectButton) activateSource(selectButton.dataset.sourceSelect);
-      if (syncButton) loadFeedFromUrl(syncButton.dataset.sourceSync);
+      const copy = event.target.closest("[data-copy-feed]");
+      if (copy) return copyText(copy.dataset.copyFeed);
+      if (syncButton) {
+        const source = projectSources.find(item => item.id === syncButton.dataset.sourceSync);
+        if (!source) return;
+        if (/^https?:/i.test(source.url)) loadFeedFromUrl(source.id);
+        else {
+          activateSource(source.id);
+          document.querySelector("#fileInput").click();
+        }
+      }
       if (removeButton) {
         const id = removeButton.dataset.sourceRemove;
         const source = projectSources.find(item => item.id === id);
@@ -10436,7 +10524,7 @@ ${photos}
       invalidateGeneratedLink();
       save();
     });
-    document.querySelector("#feedUrl").addEventListener("change", save);
+    document.querySelector("#feedUrl").addEventListener("input", updateSourceMode);
     document.querySelector("#monitorFeedUrl").addEventListener("keydown", event => {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -10457,8 +10545,11 @@ ${photos}
     document.querySelector("#fileInput").addEventListener("change", async event => {
       const file = event.target.files[0];
       if (!file) return;
-      const text = await file.text();
+      event.target.value = "";
+      const selectedSource = activeSourceId;
       try {
+        const text = await file.text();
+        if (selectedSource !== activeSourceId) throw Error("Фид изменился. Выберите файл заново.");
         const parsed = file.name.endsWith(".xml") ? parseXmlFile(text, file.name) : { platform: "cian", objects: file.name.endsWith(".json") ? JSON.parse(text) : parseCsvFile(text) };
         const next = parsed.objects;
         if (!Array.isArray(next) || !next.length) throw new Error("Файл пустой");
@@ -10502,7 +10593,7 @@ ${photos}
         feedErrorPanelActivated = true;
         feedErrorPanelMinimized = true;
         renderAll();
-        showToast(`Файл добавлен: ${next.length} квартир`);
+        showToast(`Файл добавлен: ${flatCount(next.length)}`);
       } catch (error) {
         alert(error.message || "Файл не удалось импортировать");
       } finally {
@@ -10536,11 +10627,27 @@ ${photos}
       }
       if (publishButton) {
         const key = publishButton.dataset.complexPublish;
-        if (publishedComplexes.has(key)) publishedComplexes.delete(key);
-        else publishedComplexes.add(key);
-        localStorage.setItem(complexStatusStorageKey, JSON.stringify([...publishedComplexes]));
-        renderComplexes();
-        showToast(publishedComplexes.has(key) ? "ЖК добавлен в публикацию" : "ЖК снят с публикации");
+        const source = getActiveSource();
+        const slug = source?.publishedFeedId || feedSlugFromUrl(source?.publishedUrl || "");
+        if (!slug) return switchPage("results");
+        const group = complexGroups().find(item => item.key === key);
+        if (!group || !source) return;
+        const hidden = !source.hiddenComplexes?.some(rule => rule.key === key);
+        const last = complexGroups().every(g => g.key === key || source.hiddenComplexes?.some(rule => rule.key === g.key));
+        if (hidden && !confirm(`Исключить «${group.name}» из XML по постоянной ссылке? В редакторе — ${flatCount(group.items.length)}.${last ? " Это последний ЖК. Фид станет пустым." : ""}`)) return;
+        publishButton.disabled = true;
+        fetch("/api/feeds/" + encodeURIComponent(slug) + "/visibility", {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key, hidden, ids: group.items.map(item => item.externalId) })
+        }).then(async response => {
+          const result = await response.json();
+          if (!response.ok) throw Error(result.error || "Не удалось изменить публикацию");
+          source.hiddenComplexes = result.hiddenComplexes;
+          saveProjectSources();
+          scheduleProjectStateSync();
+          if (getActiveSource() === source) renderComplexes();
+          showToast(`В фиде «${source.name}» — ${flatCount(result.count)}`);
+        }).catch(error => showToast(error.message)).finally(() => { publishButton.disabled = false; });
       }
     });
     document.querySelectorAll("[data-editor-anchor]").forEach(button => {

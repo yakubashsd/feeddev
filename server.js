@@ -782,6 +782,7 @@ async function saveFeed(req, payload, existingSlug = "", actor = null) {
     blobUrl: blob?.url || "",
     url: feedUrl(req, slug),
     manualOverrides,
+    hiddenComplexes: existingSlug && existing?.hiddenComplexes || [],
     sectionIdRules: Object.prototype.hasOwnProperty.call(payload, "sectionIdRules") ? require("./section-id-rules").sanitize(payload.sectionIdRules) : existing?.sectionIdRules || [],
     manualOverridesMigrated: hasManualOverrides || existing?.manualOverridesMigrated === true,
     updatedAt: now,
@@ -1296,6 +1297,26 @@ async function handleApi(req, res, url) {
     return send(res, 200, record);
   }
 
+  const visibility = url.pathname.match(/^\/api\/feeds\/([a-z0-9а-яё-]+)\/visibility$/i);
+  if (req.method === 'PUT' && visibility) {
+    const payload = await parseBody(req);
+    const record = (await readFeeds()).find(feed => feed.slug === visibility[1]);
+    if (!record || (APP_MODE === 'external' && record.ownerId !== actor.userId)) return sendError(res, 404, 'Фид не найден');
+    const key = String(payload.key || '').trim().toLowerCase();
+    if (!key || typeof payload.hidden !== 'boolean' || !Array.isArray(payload.ids)) return sendError(res, 400, 'Выберите ЖК');
+    const xml = await readPublishedFeedXml(record);
+    const ids = new Set(payload.ids.map(String));
+    const items = require('./feed-codec').parseXmlFile(xml).objects;
+    const matched = items.filter(item => ids.has(item.externalId) || publicationKey(item) === key);
+    if (payload.hidden && !matched.length) return sendError(res, 409, 'Сначала обновите фид по постоянной ссылке');
+    const hiddenComplexes = (record.hiddenComplexes || []).filter(rule => rule.key !== key);
+    if (payload.hidden) hiddenComplexes.push({ key, ids: matched.map(item => item.externalId) });
+    const updated = { ...record, hiddenComplexes };
+    const filtered = visibleXml(updated, xml);
+    await persistFeedRecord(updated);
+    return send(res, 200, { hiddenComplexes, count: require('./feed-platform-sync').blocks(filtered, record.platform).length });
+  }
+
   const scheduleMatch = url.pathname.match(/^\/api\/feeds\/([a-z0-9а-яё-]+)\/schedule$/i);
   if (req.method === 'PUT' && scheduleMatch) {
     const record = (await readFeeds()).find(feed => feed.slug === scheduleMatch[1]);
@@ -1313,7 +1334,7 @@ async function handleApi(req, res, url) {
         sourceUrl = parsed.href;
       } catch { return sendError(res, 400, 'Укажите корректную HTTP(S)-ссылку на источник.'); }
     }
-    await persistFeedRecord({ ...record, sourceUrl, syncInterval: interval });
+    await persistFeedRecord({ ...record, sourceUrl, sourceType: payload.sourceUrl ? "url" : record.sourceType, syncInterval: interval });
     return send(res, 200, { interval });
   }
 
@@ -1328,30 +1349,39 @@ async function handleApi(req, res, url) {
   return sendError(res, 404, "API route not found");
 }
 
+function publicationKey(item) {
+  return String(item.complexName || item.buildingName || (item.avitoNewDevelopmentId ? 'Новостройка Avito ' + item.avitoNewDevelopmentId : item.address) || 'Без названия').trim().toLowerCase();
+}
+
+// Keep the full XML for sync and restoration, filter only the public representation.
+function visibleXml(record, xml) {
+  if (!record?.hiddenComplexes?.length) return xml;
+  const keys = new Set(record.hiddenComplexes.map(rule => rule.key));
+  const ids = new Set(record.hiddenComplexes.flatMap(rule => rule.ids));
+  const items = require('./feed-codec').parseXmlFile(xml).objects;
+  const blocks = require('./feed-platform-sync').blocks(xml, record.platform);
+  if (items.length !== blocks.length) throw Error('Не удалось проверить состав фида');
+  let result = '', offset = 0;
+  blocks.forEach(({ index, end }, i) => {
+    if (!ids.has(items[i].externalId) && !keys.has(publicationKey(items[i]))) return;
+    result += xml.slice(offset, index);
+    offset = end;
+  });
+  return result + xml.slice(offset);
+}
+
 async function servePublicFeed(req, res, slug) {
   if (!/^[a-z0-9а-яё-]+$/i.test(slug)) return sendError(res, 400, "Invalid feed slug");
-
-  if (usesBlobStorage()) {
-    const record = (await readFeeds()).find(feed => feed.slug === slug);
-    const sourceUrl = record?.blobUrl || record?.url;
-    if (!sourceUrl) return sendError(res, 404, "Feed not found");
-    const response = await fetch(sourceUrl, { cache: "no-store" });
-    if (!response.ok) return sendError(res, 502, "Feed storage is unavailable");
-    if (req.method === "HEAD") {
-      res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=60" });
-      return res.end();
-    }
-    return send(res, 200, normalizeCianFeed(await response.text()), "application/xml; charset=utf-8");
-  }
-
-  const filePath = path.join(FEEDS_DIR, `${slug}.xml`);
-  if (!fs.existsSync(filePath)) return sendError(res, 404, "Feed not found");
+  const record = (await readFeeds()).find(feed => feed.slug === slug);
+  if (usesBlobStorage() && !record?.blobUrl && !record?.url) return sendError(res, 404, "Feed not found");
+  const xml = await readPublishedFeedXml(record || { slug });
+  if (!xml) return sendError(res, 404, "Feed not found");
+  const output = normalizeCianFeed(visibleXml(record, xml));
   res.writeHead(200, {
     "Content-Type": "application/xml; charset=utf-8",
-    "Cache-Control": "public, max-age=60"
+    "Cache-Control": "no-cache"
   });
-  if (req.method === "HEAD") return res.end();
-  return res.end(normalizeCianFeed(fs.readFileSync(filePath, 'utf8')));
+  return res.end(req.method === 'HEAD' ? undefined : output);
 }
 
 async function servePublicLayout(req, res, fileName) {
