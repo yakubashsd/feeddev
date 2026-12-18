@@ -59,26 +59,32 @@ function checked(items, label) {
     ids.add(item.id);
   }
 }
-function applySectionIdsToBlock(block, platform, item, rules) {
+function applySectionIdsToBlock(block, platform, item, rules, previous) {
+  if (!rules.length || !['cian', 'yandex'].includes(platform)) return block;
   const mapped = sectionRules.apply(item, rules);
-  const escape = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  if (mapped === item && (!previous || sectionRules.apply(previous, rules) === previous)) return block;
   const replace = (text, tag, value) => {
-    const pattern = new RegExp(`(<${tag}\\b[^>]*>)[\\s\\S]*?(<\\/${tag}>)`, 'i');
+    const pattern = new RegExp(`<${tag}\\b[^>]*?(?:/>|>[\\s\\S]*?</${tag}>)`, 'i');
     if (!pattern.test(text)) throw Error(`Не найден тег ${tag} для ID секции`);
-    return text.replace(pattern, (_, open, close) => open + escape(value) + close);
+    const escaped = String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return text.replace(pattern, () => `<${tag}>${escaped}</${tag}>`);
   };
-  if (platform === 'cian' && mapped !== item) {
-    return block.replace(/<JKSchema\b[^>]*>[\s\S]*?<\/JKSchema>/i, jk => {
-      if (mapped.complexId) jk = replace(jk, 'Id', mapped.complexId);
-      if (mapped.houseId) jk = jk.replace(/<House\b[^>]*>[\s\S]*?<\/House>/i, house => replace(house, 'Id', mapped.houseId));
-      return jk;
+  if (platform === 'cian') {
+    const schema = /<JKSchema\b[^>]*>[\s\S]*?<\/JKSchema>/i;
+    if (!schema.test(block)) throw Error('Нет JKSchema для ID секции');
+    return block.replace(schema, jk => {
+      const start = jk.search(/<House\b/i);
+      if (start < 0) throw Error('Нет House для ID секции');
+      let complex = replace(jk.slice(0, start), 'Id', mapped.complexId);
+      if (mapped.complexName !== previous?.complexName) complex = replace(complex, 'Name', mapped.complexName);
+      const house = replace(jk.slice(start), 'Id', mapped.houseId);
+      return complex + replace(house, 'SectionNumber', mapped.sectionNumber);
     });
   }
-  if (platform === 'yandex' && mapped !== item) {
-    if (mapped.complexId) block = replace(block, 'yandex-building-id', mapped.complexId);
-    if (mapped.houseId) block = replace(block, 'yandex-house-id', mapped.houseId);
-  }
-  return block;
+  block = replace(block, 'yandex-building-id', mapped.complexId);
+  block = replace(block, 'yandex-house-id', mapped.houseId);
+  if (mapped.complexName !== previous?.complexName) block = replace(block, 'building-name', mapped.complexName);
+  return replace(block, 'building-section', mapped.sectionNumber);
 }
 async function synchronize({ sourceXml, currentXml, platform, manualOverrides = {}, sectionIdRules = [], brandNew }) {
   sectionIdRules = sectionRules.sanitize(sectionIdRules);
@@ -102,7 +108,7 @@ async function synchronize({ sourceXml, currentXml, platform, manualOverrides = 
     if (!upstream) continue;
     const price = manualOverrides[item.id]?.price ?? upstream.price;
     let updated = priceInBlock(item.block, platform, price);
-    updated = applySectionIdsToBlock(updated, platform, upstream, sectionIdRules);
+    updated = applySectionIdsToBlock(updated, platform, upstream, sectionIdRules, publishedObjects.get(item.id));
     const hasBranded = imageEntries(updated, platform).some(entry => brandedPattern.test(entry)) || (platform === 'cian' && brandedPattern.test(updated.match(/<LayoutPhoto\b[^>]*>[\s\S]*?<\/LayoutPhoto>/i)?.[0] || ''));
     const previousLayout = publishedObjects.get(item.id)?.layoutPhoto || '';
     const layoutChanged = platform === 'avito' && hasBranded && previousLayout && upstream.layoutPhoto && previousLayout !== upstream.layoutPhoto;

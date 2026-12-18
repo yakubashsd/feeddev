@@ -8784,9 +8784,14 @@
       showToast(`Изменено ${changedCount} объектов: ${label}`);
     }
 
-    function buildXml(items = objects, platform = activePlatform) {
+    function resolveSectionIds(items, platform) {
       const rules = SectionIdRules.sanitize(getActiveSource()?.sectionIdRules);
       if (platform === "cian" || platform === "yandex") items = items.map(item => SectionIdRules.apply(item, rules));
+      return items;
+    }
+
+    function buildXml(items = objects, platform = activePlatform) {
+      items = resolveSectionIds(items, platform);
       if (platform === "yandex") return buildYandexXml(items);
       if (platform === "avito") return buildAvitoXml(items);
       if (platform === "domclick") return buildDomclickXml(items);
@@ -9151,8 +9156,9 @@ ${photos}
       };
       const required = requiredByPlatform[platform] || requiredByPlatform.cian;
 
+      const exportedObjects = resolveSectionIds(objects, platform);
       required.forEach(([key, label]) => {
-        const ids = objects.filter(item => !String(item[key] ?? "").trim()).map(item => item.externalId || "без ID");
+        const ids = exportedObjects.filter(item => !String(item[key] ?? "").trim()).map(item => item.externalId || "без ID");
         if (ids.length) add("error", `Не заполнено поле ${label}`, `Заполните обязательный параметр у ${ids.length} объектов.`, ids);
       });
 

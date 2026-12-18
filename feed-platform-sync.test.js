@@ -63,3 +63,19 @@ test('section IDs apply on refresh to existing and new Cian and Yandex objects w
   assert.deepEqual(parsed.map(x => [x.complexId, x.houseId]), [['4097126', '10936662'], ['222', '333'], ['4097126', '10936662'], ['222', '333']]);
  }
 });
+
+test('moving an apartment between sections replaces stale IDs and retains its branded plan', async () => {
+  for (const platform of ['cian', 'yandex']) {
+    const build = builders[platform];
+    const original = { ...flat(1, 100), sectionNumber: 'ГП 3.2', complexId: '10', houseId: '20' };
+    const published = { ...original, complexId: '111', houseId: '222', photos: 'https://example.test/layouts/branded-old.jpg' };
+    const sourceXml = build([{ ...original, sectionNumber: 'ГП 3.3', price: '200' }]);
+    const old = { complex: 'Дом', section: 'ГП 3.2', complexId: '111', houseId: '222' };
+    for (const next of [null, { complex: 'Дом', section: 'ГП 3.3', houseId: '333' }]) {
+      const result = await synchronize({ platform, sourceXml, currentXml: build([published]), sectionIdRules: [old, next].filter(Boolean) });
+      const [item] = codec.parseXmlFile(result.xml).objects;
+      assert.deepEqual([item.sectionNumber, item.complexId, item.houseId, item.price], ['ГП 3.3', '10', next?.houseId || '20', '200']);
+      assert.match(result.xml, /branded-old.jpg/);
+    }
+  }
+});

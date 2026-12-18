@@ -159,3 +159,35 @@ test('refresh preserves branding only when the apartment layout has not changed'
   assert.equal(state.keepExistingBrandedLayout(changed, previous).photos, changed.photos);
   assert.equal(state.keepExistingBrandedLayout(unchanged, null).photos, unchanged.photos);
 });
+
+test('section editor saves separate IDs and validation uses the exported values', () => {
+  const { JSDOM } = require('jsdom');
+  const codec = require('./feed-codec');
+  new Function(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
+  for (const activePlatform of ['cian', 'yandex']) {
+    const { document, DOMParser } = new JSDOM('<div id="complexSummary"></div><div id="complexList"></div>').window;
+    const source = {};
+    const objects = ['3.1','3.2','3.3'].map(sectionNumber => ({ externalId: sectionNumber, complexName: 'Кедровый берег', sectionNumber }));
+    const state = { document, DOMParser, activePlatform, objects, getActiveSource: () => source,
+      SectionIdRules: require('./section-id-rules'), normalizeProjectName: String, publishedComplexes: new Set(),
+      requiredIssues: () => [], save() {}, showToast() {}, feedImageList: () => [],
+      buildCianXml: codec.buildCianXml, buildYandexXml: codec.buildYandexXml };
+    vm.runInNewContext([
+      extract('    function escapeXml(', '    function cdata('),
+      extract('    function complexGroups()', '    function saveProjectSources()'),
+      extract('    function resolveSectionIds(', '    function photoList('),
+      extract('    function validateFeedForPlatform(', '    function renderFeedValidator('),
+      extract('    document.querySelector("#complexList").addEventListener', '    document.querySelectorAll("[data-editor-anchor]").forEach')
+    ].join('\n'), state);
+    state.renderComplexes();
+    const row = document.querySelector('[data-section="3.2"]');
+    row.querySelector('[data-section-house-id]').value = '123';
+    row.querySelector('button').click();
+    assert.deepEqual(codec.parseXmlFile(state.buildXml()).objects.map(x => x.houseId), ['', '123', '']);
+    const issue = state.validateFeedForPlatform().find(x => /House\/Id|yandex-house-id/.test(x.title));
+    assert.deepEqual([...issue.ids], ['3.1','3.3']);
+    row.querySelector('[data-section-house-id]').value = '';
+    row.querySelector('button').click();
+    assert.equal(codec.parseXmlFile(state.buildXml()).objects[1].houseId, '');
+  }
+});
