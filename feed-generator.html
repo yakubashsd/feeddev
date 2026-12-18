@@ -4612,6 +4612,9 @@
     .feed-mode .validator-result { padding:18px; border-radius:10px; line-height:1.5 }
     .feed-mode .validator-result strong,.feed-mode .complex-row strong { font-size:16px }
     .feed-mode .validator-result button { padding:6px 10px; margin:6px 4px 0 0; font-variant-numeric:tabular-nums }
+    .validator-result > div {min-width:0;overflow-wrap:anywhere}
+    .validator-result .issue-ids {margin-top:14px}
+    .validator-stat button {margin-top:8px;white-space:normal;max-width:100%}
     .feed-mode .validator-result summary { cursor:pointer; padding:8px 0; font-size:14px }
     .feed-mode .flat-open {padding:0;text-align:left;background:transparent;border:none;font-size:15px}
     .feed-mode .table-scroll table {min-width:800px}
@@ -9638,6 +9641,24 @@ ${photos}
       if (target) switchPage(target);
     });
 
+    function selectIssueApartments(ids) {
+      const wanted = new Set(ids.map(String));
+      const matches = objects.filter(o => wanted.has(String(o.externalId)));
+      if (!wanted.size || wanted.has("без ID") || matches.length !== wanted.size ||
+          new Set(matches.map(o => String(o.externalId))).size !== wanted.size) {
+        showToast("Проверьте пустые или повторяющиеся ID квартир перед массовой правкой");
+        return;
+      }
+      if (!discardGroup()) return;
+      checkedIds = new Set(matches.map(o => o.externalId));
+      selectedId = matches[0].externalId;
+      clearApartmentFilters();
+      switchPage("apartments");
+      renderAll();
+      document.querySelector(".table-scroll").scrollTop = 0;
+      showToast("Выбрано квартир: " + checkedIds.size);
+    }
+
     function renderFeedValidator() {
       const platformInput = document.querySelector("#validatorPlatform");
       const summary = document.querySelector("#validatorSummary");
@@ -9653,13 +9674,26 @@ ${photos}
         <div class="validator-stat"><span>Объекты</span><strong>${objects.length}</strong></div>
         <div class="validator-stat"><span>Критические ошибки</span><strong>${errors}</strong></div>
         <div class="validator-stat"><span>Предупреждения</span><strong>${warnings}</strong></div>`;
-      results.innerHTML = findings.map(item => `
+      const errorIds = [...new Set(findings.filter(item => item.severity === "error").flatMap(item => item.ids || []))];
+      if (errorIds.length) {
+        const all = document.createElement("button");
+        all.type = "button";
+        all.textContent = "Выбрать все квартиры с ошибками (" + errorIds.length + ")";
+        all.onclick = () => selectIssueApartments(errorIds);
+        summary.querySelectorAll(".validator-stat")[1].append(all);
+      }
+      results.innerHTML = findings.map((item, index) => `
         <article class="validator-result ${item.severity}">
           <div><strong>${escapeXml(item.title)}</strong><span class="muted">${item.severity === "error" ? "Нужно исправить" : item.severity === "warning" ? "Проверьте" : "Готово"}</span></div>
-          <p>${escapeXml(item.message)}</p>
-          ${item.ids?.length ? `<div>Открыть квартиру<br>${issueButtons(item.ids.slice(0,12))}
+          <div><p>${escapeXml(item.message)}</p>
+          ${item.ids?.length ? `<button type="button" class="primary" data-select-issue="${index}">Выбрать все с этой ошибкой (${item.ids.length})</button>
+          <div class="issue-ids">Открыть квартиру<br>${issueButtons(item.ids.slice(0,12))}
           ${item.ids.length > 12 ? `<details><summary>Показать остальные (${item.ids.length - 12})</summary>${issueButtons(item.ids.slice(12))}</details>` : ""}</div>` : ""}
+          </div>
         </article>`).join("");
+      results.querySelectorAll("[data-select-issue]").forEach(button => {
+        button.onclick = () => selectIssueApartments(findings[button.dataset.selectIssue].ids);
+      });
     }
 
     function renderAll() {
