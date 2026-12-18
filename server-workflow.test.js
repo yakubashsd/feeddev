@@ -32,7 +32,7 @@ test('isolated server: login, project, layout upload, Avito publication and upda
   assert.equal(login.status, 200);
   const cookie = login.headers.get('set-cookie').split(';')[0];
   async function api(url, method, data) {
-    const response = await fetch(base + url, { method, headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify(data) });
+    const response = await fetch(base + url, { method, headers: { cookie, 'content-type': 'application/json' }, ...(data === undefined ? {} : { body: JSON.stringify(data) }) });
     const result = await response.json();
     assert.ok(response.ok, `${method} ${url}: ${JSON.stringify(result)}`);
     return result;
@@ -52,6 +52,13 @@ test('isolated server: login, project, layout upload, Avito publication and upda
   assert.equal(publicResponse.status, 200);
   const parsed = codec.parseXmlFile(await publicResponse.text());
   assert.equal(parsed.objects[0].photos.split('\n')[0], layout.url);
+  const rules = [{ complex: 'Кедровый берег', section: 'ГП 3.2', complexId: '222', houseId: '333' }];
+  const cian = await api('/api/feeds', 'POST', { projectId: project.id, platform: 'cian', sourceType: 'file', syncInterval: 'manual', slug: 'integration-cian', xml: codec.buildCianXml([item]), sectionIdRules: rules });
+  assert.deepEqual(cian.sectionIdRules, rules);
+  const feeds = await api('/api/feeds', 'GET');
+  assert.deepEqual(feeds.feeds.find(feed => feed.slug === cian.slug).sectionIdRules, rules);
+  const scriptResponse = await fetch(`${base}/section-id-rules.js`, { headers: { cookie } });
+  assert.equal(scriptResponse.status, 200);
   const schedule = await api(`/api/feeds/${record.slug}/schedule`, 'PUT', { interval: '720' });
   assert.equal(schedule.interval, '720');
 });

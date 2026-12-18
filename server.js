@@ -411,7 +411,7 @@ async function syncPublishedFeeds() {
         const hasProfile = Boolean(brandProfileAssetBuffer(brandingProfile));
         const requiresBranding = hasBranding || hasProfile;
         const merged = await require('./feed-platform-sync').synchronize({
-          sourceXml, currentXml, platform: record.platform, manualOverrides,
+          sourceXml, currentXml, platform: record.platform, manualOverrides, sectionIdRules: record.sectionIdRules || [],
           brandNew: requiresBranding ? async item => {
             if (!hasProfile) throw Error('Для новых объектов нужна сохранённая подложка');
             if (!item.layoutPhoto) throw Error(`Не найдена планировка объекта ${item.externalId}`);
@@ -782,6 +782,7 @@ async function saveFeed(req, payload, existingSlug = "", actor = null) {
     blobUrl: blob?.url || "",
     url: feedUrl(req, slug),
     manualOverrides,
+    sectionIdRules: Object.prototype.hasOwnProperty.call(payload, "sectionIdRules") ? require("./section-id-rules").sanitize(payload.sectionIdRules) : existing?.sectionIdRules || [],
     manualOverridesMigrated: hasManualOverrides || existing?.manualOverridesMigrated === true,
     updatedAt: now,
     createdAt: existing?.createdAt || now
@@ -973,7 +974,7 @@ function internalPageBootstrap(req, res) {
 }
 
 function serveStatic(req, res, pathname) {
-  if (pathname.split('/').some(part=>part.startsWith('.')||part==='data'||part==='node_modules') || !['/','/feed-generator.html','/admin.html','/layout-editor.js','/layout-editor.css','/monitor-client.js','/robots.txt'].includes(pathname) && !/\.(png|jpe?g|webp|svg|ico|woff2?)$/i.test(pathname)) return sendError(res,404,'Not found');
+  if (pathname.split('/').some(part=>part.startsWith('.')||part==='data'||part==='node_modules') || !['/','/feed-generator.html','/admin.html','/layout-editor.js','/section-id-rules.js','/layout-editor.css','/monitor-client.js','/robots.txt'].includes(pathname) && !/\.(png|jpe?g|webp|svg|ico|woff2?)$/i.test(pathname)) return sendError(res,404,'Not found');
   const filePath = pathname === "/" ? path.join(ROOT, "feed-generator.html") : path.join(ROOT, pathname);
   if (!filePath.startsWith(ROOT)) return sendError(res, 403, "Forbidden");
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) return sendError(res, 404, "Not found");

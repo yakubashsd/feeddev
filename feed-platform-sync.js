@@ -1,6 +1,7 @@
 'use strict';
 const { XMLValidator } = require('fast-xml-parser');
 const codec = require('./feed-codec');
+const sectionRules = require('./section-id-rules');
 const { normalizeObject } = require('./cian-layout');
 const formats = {
   cian: { root: 'feed', tag: 'object', id: /<ExternalId\b[^>]*>([^<]+)<\/ExternalId>/i },
@@ -58,7 +59,29 @@ function checked(items, label) {
     ids.add(item.id);
   }
 }
-async function synchronize({ sourceXml, currentXml, platform, manualOverrides = {}, brandNew }) {
+function applySectionIdsToBlock(block, platform, item, rules) {
+  const mapped = sectionRules.apply(item, rules);
+  const escape = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const replace = (text, tag, value) => {
+    const pattern = new RegExp(`(<${tag}\\b[^>]*>)[\\s\\S]*?(<\\/${tag}>)`, 'i');
+    if (!pattern.test(text)) throw Error(`Не найден тег ${tag} для ID секции`);
+    return text.replace(pattern, (_, open, close) => open + escape(value) + close);
+  };
+  if (platform === 'cian' && mapped !== item) {
+    return block.replace(/<JKSchema\b[^>]*>[\s\S]*?<\/JKSchema>/i, jk => {
+      if (mapped.complexId) jk = replace(jk, 'Id', mapped.complexId);
+      if (mapped.houseId) jk = jk.replace(/<House\b[^>]*>[\s\S]*?<\/House>/i, house => replace(house, 'Id', mapped.houseId));
+      return jk;
+    });
+  }
+  if (platform === 'yandex' && mapped !== item) {
+    if (mapped.complexId) block = replace(block, 'yandex-building-id', mapped.complexId);
+    if (mapped.houseId) block = replace(block, 'yandex-house-id', mapped.houseId);
+  }
+  return block;
+}
+async function synchronize({ sourceXml, currentXml, platform, manualOverrides = {}, sectionIdRules = [], brandNew }) {
+  sectionIdRules = sectionRules.sanitize(sectionIdRules);
   if (XMLValidator.validate(sourceXml) !== true || XMLValidator.validate(currentXml) !== true) throw Error('Некорректный XML источника или опубликованного фида');
   const root = String(currentXml).replace(/^\s*<\?xml[^?]*\?>/i, '').match(/^\s*<([\w-]+)\b/i)?.[1]?.toLowerCase();
   if (!formats[platform] || root !== formats[platform].root.toLowerCase()) throw Error('Формат опубликованного фида не соответствует площадке');
@@ -79,6 +102,7 @@ async function synchronize({ sourceXml, currentXml, platform, manualOverrides = 
     if (!upstream) continue;
     const price = manualOverrides[item.id]?.price ?? upstream.price;
     let updated = priceInBlock(item.block, platform, price);
+    updated = applySectionIdsToBlock(updated, platform, upstream, sectionIdRules);
     const hasBranded = imageEntries(updated, platform).some(entry => brandedPattern.test(entry)) || (platform === 'cian' && brandedPattern.test(updated.match(/<LayoutPhoto\b[^>]*>[\s\S]*?<\/LayoutPhoto>/i)?.[0] || ''));
     const previousLayout = publishedObjects.get(item.id)?.layoutPhoto || '';
     const layoutChanged = platform === 'avito' && hasBranded && previousLayout && upstream.layoutPhoto && previousLayout !== upstream.layoutPhoto;
@@ -96,7 +120,8 @@ async function synchronize({ sourceXml, currentXml, platform, manualOverrides = 
   result += currentXml.slice(cursor);
   const additions = source.objects.filter(item => !publishedIds.has(String(item.externalId)));
   let inserted = '';
-  for (const item of additions) {
+  for (let item of additions) {
+    if (platform === 'cian' || platform === 'yandex') item = sectionRules.apply(item, sectionIdRules);
     if (brandNew) {
       const brandedUrl = await brandNew(item);
       if (!brandedUrl) throw Error(`Не удалось создать планировку для объекта ${item.externalId}`);

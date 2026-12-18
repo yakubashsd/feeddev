@@ -5239,6 +5239,7 @@
     </div>
   </dialog>
 
+  <script src="/section-id-rules.js"></script>
   <script>
     // Keep the login shell functional on browsers that do not yet expose structuredClone.
     if (typeof window.structuredClone !== "function") {
@@ -6641,12 +6642,22 @@
       document.querySelector("#complexList").innerHTML = visible.map(group => {
         const issues = group.items.reduce((sum, item) => sum + requiredIssues(item).length, 0);
         const isPublished = publishedComplexes.has(group.key);
+        const sections = [...new Set(group.items.map(item => String(item.sectionNumber || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru", { numeric: true }));
+        const rules = SectionIdRules.sanitize(getActiveSource()?.sectionIdRules);
+        const sectionRows = sections.map(section => {
+          const rule = rules.find(r => SectionIdRules.norm(r.complex) === SectionIdRules.norm(group.name) && SectionIdRules.norm(r.section) === SectionIdRules.norm(section));
+          const sectionItems = group.items.filter(item => SectionIdRules.norm(item.sectionNumber) === SectionIdRules.norm(section));
+          const count = sectionItems.length;
+          const sourceIds = field => [...new Set(sectionItems.map(item => String(item[field] || "").trim()).filter(Boolean))].join(", ") || "не указан";
+          return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0" data-section-row data-complex="${escapeXml(group.name)}" data-section="${escapeXml(section)}"><div style="min-width:120px"><strong>${escapeXml(section)} · ${count} кв.</strong><br><small>Исходные ID: ЖК ${escapeXml(sourceIds("complexId"))}; дом ${escapeXml(sourceIds("houseId"))}</small></div><label>ID ЖК<br><input data-section-complex-id value="${escapeXml(rule?.complexId || "")}" placeholder="Из исходного фида" style="width:160px"></label><label>ID дома<br><input data-section-house-id value="${escapeXml(rule?.houseId || "")}" placeholder="Из исходного фида" style="width:160px"></label><button type="button" data-save-section-ids>Сохранить</button></div>`;
+        }).join("");
         return `<article class="complex-row">
           <div><strong>${escapeXml(group.name)}</strong><small>${group.houses.size} ${group.houses.size === 1 ? "дом" : "дома"} · ${group.items.length} квартир</small></div>
           <div class="complex-houses">${[...group.houses].slice(0, 3).map(house => `<span>${escapeXml(house)}</span>`).join("")}</div>
           <span class="catalog-state">${issues ? `${issues} замечаний` : "Данные заполнены"}</span>
           <button type="button" data-complex-apartments="${escapeXml(group.name)}">Квартиры</button>
           <button type="button" class="${isPublished ? "" : "primary"}" data-complex-publish="${group.key}">${isPublished ? "Снять с публикации" : "Опубликовать"}</button>
+          ${sections.length && ["cian", "yandex"].includes(activePlatform) ? `<div style="grid-column:1 / -1"><details><summary>Изменить ID по секциям</summary><p>Пустые поля сохраняют значения из исходного фида. После изменения опубликуйте фид заново.</p>${sectionRows}</details></div>` : ""}
         </article>`;
       }).join("") || `<div class="project-empty"><h3>${query ? "Ничего не найдено" : "ЖК появятся после загрузки фида"}</h3><p>${query ? "Измените поисковый запрос." : "Подключите XML в разделе «Источники»."}</p></div>`;
     }
@@ -8774,6 +8785,8 @@
     }
 
     function buildXml(items = objects, platform = activePlatform) {
+      const rules = SectionIdRules.sanitize(getActiveSource()?.sectionIdRules);
+      if (platform === "cian" || platform === "yandex") items = items.map(item => SectionIdRules.apply(item, rules));
       if (platform === "yandex") return buildYandexXml(items);
       if (platform === "avito") return buildAvitoXml(items);
       if (platform === "domclick") return buildDomclickXml(items);
@@ -9770,7 +9783,8 @@ ${photos}
         objectCount,
         name: name || `${platformProfiles[platform]?.name || platform} • ${objectCount} объектов`,
         slug,
-        manualOverrides
+        manualOverrides,
+        sectionIdRules: SectionIdRules.sanitize(getActiveSource()?.sectionIdRules)
       };
       const endpoint = id ? `/api/feeds?slug=${encodeURIComponent(id)}` : "/api/feeds";
       const response = await fetch(endpoint, {
@@ -10067,9 +10081,9 @@ ${photos}
         balconyOrLoggia: inferBalconyOrLoggia(node),
         bathroomType: inferBathroomType(node),
         floor: textOf(node, ["FloorNumber", "Floor", "floor"]),
-        complexId: textOf(node, ["JKSchema > Id"]),
+        complexId: textOf(node, ["JKSchema > Id", "yandex-building-id"]),
         complexName: textOf(node, ["JKSchema > Name", "ComplexName", "building-name"]),
-        houseId: textOf(node, ["House > Id"]),
+        houseId: textOf(node, ["House > Id", "yandex-house-id"]),
         flatNumber: textOf(node, ["FlatNumber"]),
         sectionNumber: textOf(node, ["SectionNumber", "building-section"]),
         developer: textOf(node, ["Developer", "PropertyRights", "sales-agent organization"]),
@@ -10492,6 +10506,21 @@ ${photos}
 
     document.querySelector("#complexSearch").addEventListener("input", renderComplexes);
     document.querySelector("#complexList").addEventListener("click", event => {
+      const saveSectionButton = event.target.closest("[data-save-section-ids]");
+      if (saveSectionButton) {
+        const source = getActiveSource();
+        if (!source) return showToast("Сначала выберите фид");
+        const row = saveSectionButton.closest("[data-section-row]");
+        const complex = row.dataset.complex, section = row.dataset.section;
+        const complexId = row.querySelector("[data-section-complex-id]").value.trim();
+        const houseId = row.querySelector("[data-section-house-id]").value.trim();
+        if ((complexId && !/^\d+$/.test(complexId)) || (houseId && !/^\d+$/.test(houseId))) return showToast("ID должен состоять из цифр");
+        source.sectionIdRules = SectionIdRules.sanitize(source.sectionIdRules).filter(r => !(SectionIdRules.norm(r.complex) === SectionIdRules.norm(complex) && SectionIdRules.norm(r.section) === SectionIdRules.norm(section)));
+        if (complexId || houseId) source.sectionIdRules.push({ complex, section, complexId, houseId });
+        save();
+        showToast("Сохранено. Опубликуйте фид заново, чтобы применить ID");
+        return;
+      }
       const apartmentsButton = event.target.closest("[data-complex-apartments]");
       const publishButton = event.target.closest("[data-complex-publish]");
       if (apartmentsButton) {

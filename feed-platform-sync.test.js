@@ -49,3 +49,17 @@ test('malformed, empty, duplicate or wrong target XML is rejected',async()=>{
  for(const source of ['<feed>', '<feed></feed>', builders.cian([flat(1,1),flat(1,2)])]) await assert.rejects(synchronize({sourceXml:source,currentXml:good,platform:'avito'}));
  await assert.rejects(synchronize({sourceXml:builders.cian([flat(1,1)]),currentXml:good,platform:'cian'}));
 });
+
+test('section IDs apply on refresh to existing and new Cian and Yandex objects without crossing complexes', async () => {
+ for (const platform of ['cian', 'yandex']) {
+  const base = { ...flat(1, 1), complexName: 'Кедровый берег', sectionNumber: 'ГП 3.1', complexId: '4097126', houseId: '10936662' };
+  const second = { ...base, externalId: '2', sectionNumber: 'ГП 3.2' };
+  const other = { ...second, externalId: '3', complexName: 'Другой ЖК' };
+  const rules = [{ complex: 'Кедровый берег', section: 'ГП 3.2', complexId: '222', houseId: '333' }];
+  const currentXml = builders[platform]([base, second]);
+  const sourceXml = builders[platform]([base, second, other, { ...second, externalId: '4' }]);
+  const result = await synchronize({ sourceXml, currentXml, platform, sectionIdRules: rules });
+  const parsed = require('./feed-codec').parseXmlFile(result.xml).objects;
+  assert.deepEqual(parsed.map(x => [x.complexId, x.houseId]), [['4097126', '10936662'], ['222', '333'], ['4097126', '10936662'], ['222', '333']]);
+ }
+});
