@@ -26,6 +26,72 @@
       try {const img=await loadImageForCanvas(proxyImageUrl(sourceLayoutPhoto(item)));drawBrandedLayout(img,badge,c,config,item);caption.textContent=`${item.totalArea || '—'} м² · ID ${item.externalId}`;}catch(error){c.remove();caption.textContent=`ID ${item.externalId}: изображение недоступно`;}
     }));
   };
+  const compare = document.createElement('button');
+  compare.type = 'button';
+  compare.textContent = 'До и после';
+  toolbar.append(compare);
+  const viewer = document.createElement('dialog');
+  viewer.className = 'le-check-dialog';
+  viewer.setAttribute('aria-label','Сравнение планировок');
+  viewer.innerHTML = `<div class="le-check-head">
+    <button type="button" aria-label="Предыдущая квартира">←</button>
+    <strong aria-live="polite"></strong>
+    <button type="button" aria-label="Следующая квартира">→</button>
+    <button type="button">Закрыть</button></div>
+    <label>Масштаб <input type="range" min="100" max="300" step="25" value="100"></label>
+    <div class="le-check-grid">
+      <figure><figcaption>Исходная планировка</figcaption><div></div></figure>
+      <figure><figcaption>Итоговое изображение</figcaption><div></div></figure>
+    </div>`;
+  document.body.append(viewer);
+  const [prev,next,close] = viewer.querySelectorAll('button');
+  const [before,after] = viewer.querySelectorAll('figure div');
+  const zoom = viewer.querySelector('input');
+  let position = 0, candidates = [], sequence = 0;
+  zoom.oninput = () => {
+    viewer.querySelectorAll('canvas').forEach(node => node.style.width = zoom.value+'%');
+  };
+  async function display(step) {
+    const version = ++sequence;
+    position = (position + step + candidates.length) % candidates.length;
+    const item = candidates[position];
+    viewer.querySelector('strong').textContent = (position+1)+' / '+candidates.length+' · ID '+item.externalId;
+    before.textContent = 'Загрузка…';
+    after.textContent = '';
+    try {
+      const image = await loadImageForCanvas(proxyImageUrl(sourceLayoutPhoto(item)));
+      if (sequence !== version || !viewer.open) return;
+      const source = document.createElement('canvas');
+      source.width = image.naturalWidth || image.width;
+      source.height = image.naturalHeight || image.height;
+      source.getContext('2d').drawImage(image,0,0);
+      const result = document.createElement('canvas');
+      drawBrandedLayout(image,brandPreviewImages.badgeImage,result,brandConfig(),item);
+      before.replaceChildren(source);
+      after.replaceChildren(activePlatform === 'cian' ? feedSafeLayoutCanvas(result) : result);
+      viewer.querySelectorAll('figcaption')[1].textContent = activePlatform === 'cian' ? 'ЦИАН · с белыми полями' : 'Итоговое изображение';
+      zoom.oninput();
+    } catch { if (sequence === version) before.textContent = 'Не удалось загрузить планировку'; }
+  }
+  compare.onclick = () => {
+    if (!brandPreviewImages) return showToast('Дождитесь загрузки планировки и подложки');
+    candidates = objects.filter(item => sourceLayoutPhoto(item));
+    if (!candidates.length) return showToast('В фиде нет планировок');
+    position = Math.max(0,candidates.indexOf(brandPreviewImages.target));
+    prev.disabled = next.disabled = candidates.length < 2;
+    zoom.value = 100;
+    viewer.showModal();
+    display(0);
+  };
+  prev.onclick = () => display(-1);
+  next.onclick = () => display(1);
+  close.onclick = () => viewer.close();
+  viewer.onclose = () => { sequence++; candidates = []; before.replaceChildren(); after.replaceChildren(); };
+  viewer.onkeydown = event => {
+    if (event.target === zoom) return;
+    if (event.key === 'ArrowLeft') display(-1);
+    if (event.key === 'ArrowRight') display(1);
+  };
   const properties = document.createElement('aside');
   properties.className = 'le-properties';
   properties.innerHTML = `<h3>Элементы шаблона</h3><div class="le-layers"><button type="button" data-layer="background" aria-pressed="false">▧ Подложка</button><button type="button" data-layer="layout" aria-pressed="true">▣ Планировка</button><button type="button" data-layer="text" aria-pressed="false">Т Текст и данные</button></div><h3 id="le-property-title">Планировка</h3><p class="le-hint">Выберите элемент на холсте. Перетащите его или потяните за нижний правый угол.</p>`;

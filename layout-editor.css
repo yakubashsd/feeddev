@@ -80,3 +80,8 @@ body:has(#layoutsPanel:not(.page-hidden)) .workflow-nav { display:none!important
   .feed-mode #layoutsPanel .le-toolbar strong { flex-basis:100% }
   .feed-mode #layoutsPanel .le-footer button { white-space:normal }
 }
+.le-check-dialog .le-check-head {flex-wrap:wrap}
+.le-check-dialog figure {min-width:0}
+.le-check-dialog figure > div {max-height:54vh;overflow:auto}
+.le-check-dialog input[type=range] {width:min(230px,100%);vertical-align:middle}
+.le-check-dialog figcaption {font-size:15px;margin-bottom:8px}

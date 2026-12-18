@@ -4618,6 +4618,9 @@
     .feed-mode .validator-result strong,.feed-mode .complex-row strong { font-size:16px }
     .feed-mode .validator-result button { padding:6px 10px; margin:6px 4px 0 0; font-variant-numeric:tabular-nums }
     .feed-mode .validator-result summary { cursor:pointer; padding:8px 0; font-size:14px }
+    .feed-mode .flat-open {padding:0;text-align:left;background:transparent;border:none;font-size:15px}
+    .feed-mode .table-scroll table {min-width:800px}
+    .feed-mode #dismissEditor {font-size:22px;min-width:40px;padding:4px}
     .feed-mode .bulk-panel.no-selection { display:none }
     .feed-mode .table-wrap th,.feed-mode .table-wrap td { padding:12px 10px; font-size:14px; font-variant-numeric:tabular-nums }
     .feed-mode .table-wrap .name { font-size:15px; font-weight:600 }
@@ -4667,7 +4670,7 @@
       .feed-mode #mobileMenu { display:block; order:-1; margin-right:12px }
       .feed-mode .sidebar { display:flex; align-items:center; gap:6px; padding:12px; flex-wrap:wrap }
       .feed-mode .sidebar .brand { width:auto; flex:1; margin:0 }
-      .feed-mode .sidebar:not(.expanded) :is(.nav-item,.logout-btn,.nav-label) { display:none!important }
+      .feed-mode .sidebar:not(.expanded) :is(.nav-item,.logout-btn,.nav-label,#feedIdentity,#publishGroup) { display:none!important }
       .feed-mode .sidebar.expanded .brand { flex-basis:60% }
       .feed-mode .complex-row,.feed-mode .issue-card,.feed-mode .monitor-notification-settings,.feed-mode .object-filter-panel { grid-template-columns:minmax(0,1fr) }
       .feed-mode .table-headline button { padding:8px; font-size:13px }
@@ -4680,7 +4683,7 @@
     .feed-mode [data-health=bad] {color:#a32222;background:#ffeded;border-color:transparent}
     .feed-row .health-badge {display:inline-block;margin-bottom:6px}
     .feed-row .feed-title strong {font-size:18px}
-    .feed-row .platform-icon {
+    .feed-row .platform-icon,#settingsIcon.platform-icon {
       display:inline-block; width:22px; height:22px; margin-right:6px;
       vertical-align:middle; background:center / contain no-repeat; border-radius:5px;
     }
@@ -4692,7 +4695,71 @@
     .feed-mode #projectList {grid-row:3}
     @media(max-width:620px){.feed-mode #projectList {grid-row:4}}
   </style>
-</head>
+<style>
+@font-face{font-family:Circe;src:url("/assets/fonts/circe-thin.ttf") format("truetype");font-weight:100;font-display:swap}
+@font-face{font-family:Circe;src:url("/assets/fonts/circe-extralight.ttf") format("truetype");font-weight:200;font-display:swap}
+@font-face{font-family:Circe;src:url("/assets/fonts/circe-light.ttf") format("truetype");font-weight:300;font-display:swap}
+@font-face{font-family:Circe;src:url("/assets/fonts/circe.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:Circe;src:url("/assets/fonts/circe-bold.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:Circe;src:url("/assets/fonts/circe-extrabold.ttf") format("truetype");font-weight:800;font-display:swap}
+
+body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textarea,.nav-text,h1,h2,h3,label,.feed-row){font-family:Circe,Arial,sans-serif}
+.feed-mode .topbar h1{font-size:28px;line-height:1.2;font-weight:700}
+.feed-mode .project-list-mode .subtitle{display:none}
+.feed-mode .projects-page:not(.page-hidden){padding:0;background:transparent;border:none;gap:12px}
+.feed-mode #projectList{grid-row:2}
+.feed-mode .feed-row{background:white;padding:14px 18px;gap:16px;margin-bottom:8px;cursor:pointer;font-size:15px;transition:border-color .16s}
+.feed-mode .feed-row:hover,.feed-mode .feed-row:focus-within{border-color:#949494}
+.feed-row .feed-title strong{font-size:17px}
+.feed-row .health-badge{padding:2px 9px;font-size:13px;margin:0}
+.feed-row small{line-height:1.35}
+.feed-mode .feed-row button{min-height:32px}
+.feed-mode :is(input,select,button){border-radius:8px}
+.feed-mode :is(input,select,textarea){font-size:15px}
+.feed-mode label{font-size:14px}
+.feed-mode h2{font-size:20px}
+.feed-mode :focus-visible{outline:2px solid #185bcc;outline-offset:3px}
+.feed-mode .table-scroll{max-height:65vh;overflow:auto}
+.feed-mode .table-scroll th{position:sticky;top:0;background:#fafafa;z-index:2}
+.feed-mode .table-scroll tr[data-id]:hover{background:#f3f6fa}
+.feed-mode .table-scroll td img{object-fit:contain;vertical-align:middle;margin-right:8px}
+.feed-mode .editor:not(.has-selection){display:none}
+@media(min-width:1001px){
+.feed-mode .app[data-active-page=apartments]:not(:has(.editor.has-selection)){grid-template-columns:216px minmax(0,1fr)}
+.feed-mode .app[data-active-page=apartments]:not(:has(.editor.has-selection)) .main{grid-column:2/-1}
+.feed-mode .feed-row{grid-template-columns:1.3fr 1fr 1fr minmax(136px,.65fr) auto}
+}
+@media(max-width:620px){.feed-mode #projectList{grid-row:3}.feed-mode .feed-row{gap:10px}.feed-mode .feed-row button{min-height:44px}}
+@media(max-width:1120px){
+  .feed-mode .sidebar :is(#feedIdentity,#publishGroup){display:none}
+  .feed-mode .sidebar.expanded :is(#feedIdentity,#publishGroup):not([hidden]){display:block;flex-basis:100%}
+}
+@media(min-width:1121px){
+  .feed-mode:has(.app[data-active-page=apartments] .editor.has-selection) .feed-error-popover.minimized {right:calc(30vw + 60px)}
+}
+.feed-mode [hidden]:is(#refreshSource,#dirtySettings,#retryLayouts,#publishGroup,#feedIdentity){display:none!important}
+.feed-mode #readyChecks{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px}
+.feed-mode #readyChecks span{color:#454545}
+.feed-mode #readyChecks .missing{color:#9e291c;font-weight:700}
+.feed-mode .feed-tools a{font-size:14px;color:#252525}
+@media(prefers-reduced-motion:reduce){.app *{animation:none!important;transition:none!important}}
+#dirtySettings:not([hidden]){position:sticky;bottom:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #ccc;padding:12px;border-radius:12px;z-index:5}
+#dirtySettings strong{margin-right:auto}
+#feedIdentity{padding:12px 10px;overflow-wrap:anywhere;font-size:15px}
+#feedIdentity small,.nav-group{display:block;color:#575757;font-size:13px}
+.nav-group{padding:16px 10px 6px}
+.settings-section{display:none}
+.feed-mode .settings-section{grid-column:1/-1;display:block;font-size:17px}
+.feed-mode .source-grid .field:has(#feedUrl){grid-column:1/-1;grid-row:3}
+@media(min-width:761px){.feed-mode .source-grid .field:has(#sourcePlatform){grid-area:2/2}}
+.feed-mode .source-grid .field:has(#sourceName){grid-area:2/1}
+@media(max-width:760px){.feed-mode .source-grid{grid-template-columns:1fr}}
+.feed-mode .source-grid{gap:12px 20px}
+.feed-mode .source-grid:has(#sourcePlatform) .settings-section:nth-of-type(2){border-top:1px solid #eee;padding-top:14px}
+#scheduleInfo{font-size:14px;color:#444;line-height:1.6}
+#resetChangesBtn{margin-left:auto;color:#a32222}
+#layoutFailures{white-space:pre-wrap;max-height:155px;overflow:auto}
+</style></head>
 <body>
   <section class="auth-screen" id="authScreen">
     <form class="auth-card" id="loginForm">
@@ -4730,10 +4797,12 @@
       <div class="workspace-switcher"><span>Рабочая область</span><strong>Создатели</strong></div>
       <div class="nav-label">Управление</div>
       <button type="button" class="nav-item" data-nav="projects"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7.5h16M6 4h12a2 2 0 0 1 2 2v12.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5V6a2 2 0 0 1 2-2Z"/><path d="M8 11h8M8 15h5"/></svg><span class="nav-text">Все проекты</span></button>
+      <div id="feedIdentity" hidden></div>
       <button type="button" class="nav-item" data-nav="source"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 18H6a3 3 0 0 1 0-6h2m8 0h2a3 3 0 1 1 0 6h-2"/><path d="M9 15h6"/></svg><span class="nav-text">Источники</span></button>
       <button type="button" class="nav-item" data-nav="complexes"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V6a2 2 0 0 1 2-2h8v16"/><path d="M14 9h4a2 2 0 0 1 2 2v9"/><path d="M8 8h2M8 12h2M8 16h2M17 13h1M17 17h1"/></svg><span class="nav-text">ЖК и дома</span></button>
       <button type="button" class="nav-item active" data-nav="apartments"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-9.5Z"/><path d="M9 21v-6h6v6"/></svg><span class="nav-text">Квартиры</span></button>
       <button type="button" class="nav-item" data-nav="branding"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m8 15 2.2-2.2a1 1 0 0 1 1.4 0L14 15l1.2-1.2a1 1 0 0 1 1.4 0L20 17"/><circle cx="9" cy="9" r="1.2"/></svg><span class="nav-text">Шаблон планировок</span></button>
+      <div class="nav-group" id="publishGroup" hidden>Выгрузка</div>
       <button type="button" class="nav-item" data-nav="validator"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 6 9 17l-5-5"/><path d="M15 6h3.5A1.5 1.5 0 0 1 20 7.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.5A1.5 1.5 0 0 1 5.5 6H10"/></svg><span class="nav-text">Валидатор фидов</span></button>
       <button type="button" class="nav-item" data-nav="results"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/></svg><span class="nav-text">Результаты и ссылки</span></button>
       <button type="button" class="nav-item" data-nav="feeds"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19h16"/><path d="M7 16V9m5 7V5m5 11v-4"/><path d="M6 9h2m3-4h2m3 7h2"/></svg><span class="nav-text">Мониторинг</span></button>
@@ -4806,6 +4875,7 @@
         <div class="source-editor-note" id="sourceEditorNote" role="status">Не включено: сначала выберите рабочий фид выше.</div>
         <fieldset class="source-editor-fields" id="sourceEditorFields" disabled>
         <div class="source-grid">
+          <strong class="settings-section">Основные настройки</strong>
           <div class="field">
             <label for="sourceName">Название</label>
             <input id="sourceName" placeholder="Например, ЦИАН — основной">
@@ -4815,19 +4885,22 @@
             <input id="feedUrl" type="url" placeholder="https://site.ru/feed.xml">
           </div>
           <div class="field compact">
-            <label for="sourcePlatform">Тип фида</label>
+            <label for="sourcePlatform"><span id="settingsIcon" aria-hidden="true"></span>Тип фида</label>
             <select id="sourcePlatform"><option value="auto">Определить автоматически</option><option value="cian">ЦИАН</option><option value="avito">Авито</option><option value="yandex">Яндекс Недвижимость</option><option value="domclick">Домклик</option></select>
           </div>
+          <strong class="settings-section">Обновление данных</strong>
           <div class="field compact">
             <label for="sourceInterval">Частота обновления фида</label>
             <select id="sourceInterval"><option value="manual">Вручную</option><option value="60">Каждый час</option><option value="180">Каждые 3 часа</option><option value="360">Каждые 6 часов</option><option value="720">Каждые 12 часов</option><option value="1440">Раз в 24 часа</option></select>
           </div>
+          <div><div id="scheduleInfo"></div><button hidden id="refreshSource" type="button">Обновить сейчас</button></div>
           <button id="loadUrlBtn" type="button" class="primary">Добавить источник</button>
           <button id="importBtn">Загрузить XML</button>
           <input id="fileInput" class="file-input" type="file" accept=".json,.xml,.csv,text/xml,application/xml,application/json,text/csv">
         </div>
         </fieldset>
-        <div id="loadStatus" class="source-status"></div>
+        <div id="loadStatus" class="source-status" role="status"></div>
+        <div id="dirtySettings" hidden><strong>Есть несохранённые изменения</strong><button type="button" id="cancelSettings">Отменить</button><button type="button" class="primary" id="applySettings">Сохранить</button></div>
         <div class="detected-source" id="detectedSource">
           <div class="detected-card primary"><span>Формат</span><strong id="detectedPlatform">Не загружен</strong></div>
           <div class="detected-card"><span>Источник</span><strong id="detectedProvider">-</strong></div>
@@ -4997,7 +5070,7 @@
               <tr>
                 <th><input id="selectVisible" type="checkbox" title="Выбрать все объекты фида" aria-label="Выбрать все объекты фида"></th>
                 <th><button class="sort-btn" type="button" data-sort="externalId">ID</button></th>
-                <th>Квартира</th>
+                <th><button class="sort-btn" type="button" data-sort="flatNumber">Квартира</button></th><th><button class="sort-btn" type="button" data-sort="floor">Этаж</button></th>
                 <th>Дом и секция</th>
                 <th><button class="sort-btn" type="button" data-sort="totalArea">Площадь</button></th>
                 <th><button class="sort-btn" type="button" data-sort="price">Цена</button></th>
@@ -5135,7 +5208,9 @@
             <canvas id="brandPreviewCanvas" width="960" height="640" tabindex="0" role="img" aria-label="Предпросмотр готовой планировки. Перетащите изображение или нажмите, чтобы открыть крупнее."></canvas>
             <div class="brand-preview-help">
               <strong>Предпросмотр первого изображения</strong>
-              <div id="brandStatus">Выберите подложку и объект с планировкой, чтобы увидеть предпросмотр.</div>
+              <div id="layoutFailures" role="status"></div>
+              <button id="retryLayouts" type="button" hidden>Повторить</button>
+              <div id="brandStatus" role="status">Выберите подложку и объект с планировкой, чтобы увидеть предпросмотр.</div>
               <div>Планировку можно двигать мышкой или задавать точный сдвиг в полях X/Y. Клик без движения открывает изображение крупнее.</div>
             </div>
           </div>
@@ -5164,16 +5239,16 @@
       <section class="publish-panel" data-page="results">
         <h2 class="panel-title">Финальная выгрузка</h2>
         <div class="panel-caption">Последний шаг после проверки: назовите фид и выберите, что нужно сейчас — постоянная ссылка или обычный XML-файл.</div>
-        <div class="feed-overview" id="publicationOverview"></div>
+        <div class="feed-overview" id="publicationOverview"></div><p id="readyChecks" role="status"></p>
         <div class="publish-row">
           <div class="field">
             <label for="feedName">Название фида</label>
             <input id="feedName" placeholder="Например: Символ ЦИАН июль">
           </div>
-          <div class="field">
+          <details class="field"><summary>Дополнительные настройки</summary>
             <label for="serverBaseUrl">Домен сервера</label>
             <input id="serverBaseUrl" type="url" placeholder="Автоматически или https://feeds.example.ru">
-          </div>
+          </details>
           <button id="generateLinkBtn" type="button" class="primary">Сгенерировать ссылку</button>
           <button id="downloadBtn">Скачать XML</button>
           <button id="copyGeneratedLinkBtn" type="button">Копировать</button>
@@ -5188,6 +5263,7 @@
 
     <aside class="editor">
       <div class="editor-head">
+        <button type="button" id="dismissEditor" aria-label="Закрыть редактор квартиры">×</button>
         <div class="muted" id="selectedHint">Выберите строку для редактирования</div>
         <div class="editor-status" id="editorStatus">Автосохранение включено</div>
       </div>
@@ -5915,6 +5991,7 @@
 
     async function flushProjectStateSync() {
       window.clearTimeout(projectStateSyncTimer);
+      projectStateSyncTimer = 0;
       if (projectStateSyncPromise) await projectStateSyncPromise;
       const saved = await persistProjectState();
       if (!saved) showToast("Не удалось сохранить фид на сервере. Проверьте соединение и повторите.");
@@ -5924,7 +6001,11 @@
     function scheduleProjectStateSync() {
       if (runtimeMode !== "internal" || sessionState?.role !== "internal" || !currentProject) return;
       window.clearTimeout(projectStateSyncTimer);
-      projectStateSyncTimer = window.setTimeout(() => persistProjectState(), 500);
+      projectStateSyncTimer = window.setTimeout(async () => {
+        if (projectStateSyncPromise) await projectStateSyncPromise;
+        projectStateSyncTimer = 0;
+        if (!await persistProjectState()) showToast("Правки остались на устройстве. Сервер недоступен.");
+      }, 500);
     }
 
     async function syncExternalProjects() {
@@ -6617,6 +6698,7 @@
       const groups = issueGroups();
       const errorObjects = objects.filter(item => issueKeys(item).length).length;
       select.innerHTML = [
+        `<option value="__plain__">Без подложки · ${objects.filter(item => !isBrandedLayoutUrl(feedImageList(item)[0])).length}</option>`,
         `<option value="all">Все объекты · ${objects.length}</option>`,
         ...(errorObjects ? [`<option value="__errors__">Все с ошибками · ${errorObjects}</option>`] : []),
         ...groups.map(group => `<option value="${escapeXml(group.key)}">${escapeXml(group.guide.label)} · ${group.count}</option>`)
@@ -6713,7 +6795,7 @@
         const matchesPrice = (!priceFrom || itemPrice >= priceFrom) && (!priceTo || itemPrice <= priceTo);
         const matchesArea = (!areaFrom || itemArea >= areaFrom) && (!areaTo || itemArea <= areaTo);
         const keys = issueKeys(item);
-        const matchesIssue = issue === "all" || (issue === "__errors__" ? keys.length > 0 : keys.includes(issue));
+        const matchesIssue = issue === "__plain__" ? !isBrandedLayoutUrl(feedImageList(item)[0]) : issue === "all" || (issue === "__errors__" ? keys.length > 0 : keys.includes(issue));
         return matchesTerm && matchesStatus && matchesRooms && matchesPrice && matchesArea && matchesIssue;
       });
       return sortObjects(filtered);
@@ -6787,7 +6869,7 @@
       if (!visible.length) {
         rows.innerHTML = `
           <tr>
-            <td class="empty-row" colspan="7">По текущим фильтрам объектов нет. Измените поиск, статус или параметры фильтрации.</td>
+            <td class="empty-row" colspan="8">По текущим фильтрам объектов нет. Измените поиск, статус или параметры фильтрации.</td>
           </tr>
         `;
         renderSelectAllState();
@@ -6797,12 +6879,15 @@
       }
       rows.innerHTML = visible.map(item => {
         const status = itemStatus(item);
+        const image = feedImageList(item)[0];
+        const thumb = /^(https?:|[/]layouts[/])/i.test(image) ? `<img loading="lazy" referrerpolicy="no-referrer" width="48" height="44" alt="" src="${escapeXml(image)}">` : "";
         const title = `${item.rooms || "?"}-комн., кв. ${item.flatNumber || "?"}`;
         return `
           <tr class="${item.externalId === selectedId ? "selected" : ""} ${checkedIds.has(item.externalId) ? "checked" : ""}" data-id="${escapeXml(item.externalId)}">
             <td><input class="row-check" type="checkbox" ${checkedIds.has(item.externalId) ? "checked" : ""} aria-label="Выбрать объект ${escapeXml(item.externalId)}"></td>
             <td><span class="name">${escapeXml(item.externalId)}</span></td>
-            <td><div class="name">${escapeXml(title)}</div><div class="muted">${escapeXml(item.complexName || "")}</div></td>
+            <td><button class="flat-open" type="button">${thumb}${escapeXml(title)}</button><div class="muted">${escapeXml(item.complexName || "")}</div></td>
+            <td>${escapeXml(item.floor || "—")}</td>
             <td>${escapeXml(item.buildingName || "")}<div class="muted">${escapeXml(item.sectionNumber || "")}</div></td>
             <td>${escapeXml(item.totalArea || "0")} м²</td>
             <td>${money(item.price)}</td>
@@ -6920,6 +7005,36 @@
       return ({ manual: "Вручную", 60: "Каждый час", 180: "Каждые 3 часа", 360: "Каждые 6 часов", 720: "Каждые 12 часов", 1440: "Раз в 24 часа" })[value] || "Вручную";
     }
 
+    const settingsBar = document.querySelector("#dirtySettings");
+    const settingsFields = document.querySelector("#sourceEditorFields");
+    const settingsInputs = [...settingsFields.querySelectorAll("input:not([type=file]),select")];
+    let settingsSnapshot = "";
+    const settingsValues = () => JSON.stringify(settingsInputs.map(input => input.value));
+    function markSettings() {
+      if (runtimeMode !== "internal" || !getActiveSource()) return;
+      settingsBar.hidden = settingsValues() === settingsSnapshot;
+      document.querySelector("#refreshSource").disabled = !settingsBar.hidden;
+    }
+    settingsFields.addEventListener("input", markSettings);
+    settingsFields.addEventListener("change", markSettings);
+    document.querySelector("#cancelSettings").onclick = () => {
+      settingsBar.hidden = true;
+      renderSourceWorkspace();
+      setLoadStatus("Изменения отменены");
+    };
+    document.querySelector("#applySettings").onclick = () => document.querySelector("#loadUrlBtn").click();
+    document.querySelector("#importBtn").addEventListener("click", event => {
+      if (!settingsBar.hidden) {
+        event.stopImmediatePropagation();
+        showToast("Сохраните или отмените правки перед заменой файла");
+      }
+    }, true);
+    window.addEventListener("beforeunload", e => {
+      if (groupDirty || !settingsBar.hidden || pendingSingleEdit || projectStateSyncPromise || projectStateSyncTimer || document.querySelector("#insertBrandPhotoBtn").disabled && document.querySelector("#insertBrandPhotoBtn").classList.contains("loading")) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    });
     function updateSourceMode() {
       const source = getActiveSource();
       const input = document.querySelector("#feedUrl");
@@ -6934,7 +7049,14 @@
       }
     }
 
+    document.querySelector("#refreshSource").onclick = async function() {
+      this.disabled = true;
+      this.textContent = "Обновляем…";
+      try { await loadFeedFromUrl(activeSourceId); }
+      finally { this.disabled = !settingsBar.hidden; this.textContent = "Обновить сейчас"; }
+    };
     function renderSourceWorkspace() {
+      if (!settingsBar.hidden && !loadFeedFromUrl.running) return;
       const source = getActiveSource();
       const isDraft = sourceEditorMode === "create";
       const isReady = Boolean(source || isDraft);
@@ -6989,6 +7111,23 @@
         importButton.textContent = "Выбрать XML-файл";
       }
       updateSourceMode();
+      settingsSnapshot = settingsValues();
+      const meta = serverBootstrap?.projectSummaries?.[currentProject?.id]?.sources?.find(row => row.id === source?.id);
+      const platformIcon = document.querySelector("#settingsIcon");
+      const code = source?.platform;
+      platformIcon.className = ["avito","yandex","domclick","cian"].includes(code) ? "platform-icon " + code : "";
+      const refresh = document.querySelector("#refreshSource");
+      refresh.hidden = runtimeMode !== "internal" || !source || !/^https?:/i.test(source.url);
+      refresh.disabled = !settingsBar.hidden;
+      const formatTime = time => new Date(time).toLocaleString("ru-RU",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+      const attempt = Date.parse(source?.publishedUrl ? meta?.syncAt : source?.updatedAt);
+      const success = source?.publishedUrl ? meta?.successAt : !source?.error && source?.updatedAt;
+      const due = attempt + Number(source?.interval)*60000;
+      document.querySelector("#scheduleInfo").textContent = refresh.hidden ? "" : [
+        success ? "Успешное обновление · " + formatTime(success) : "Нет данных об успешном обновлении",
+        meta?.syncFailed ? "Неудачная попытка · " + formatTime(attempt) : "",
+        source.interval === "manual" ? "Обновление вручную" : Number.isFinite(due) ? "Следующая проверка · " + (due <= Date.now() ? "ожидается" : formatTime(due)) : "Время следующей проверки пока неизвестно"
+      ].filter(Boolean).join("   /   ");
       if (links) links.hidden = !source;
       if (sourceUrl && source) {
         if (/^https?:/i.test(source.url)) sourceUrl.href = source.url; else sourceUrl.removeAttribute("href");
@@ -7012,8 +7151,8 @@
       if (!node) return;
       if (runtimeMode === "internal") {
         const source = getActiveSource();
-        node.innerHTML = source ? `<div class="feed-tools">
-          ${/^https?:/i.test(source.url) ? `<button data-source-sync="${escapeXml(source.id)}">Обновить сейчас</button>` : ""}
+        node.innerHTML = source ? `<strong class="settings-section">Дополнительные действия</strong><div class="feed-tools">
+          ${/^https?:/i.test(source.url) ? `<a href="${escapeXml(source.url)}" target="_blank" rel="noreferrer">Открыть исходный XML ↗</a>` : ""}
           ${publishedUrlForSource(source) ? `<button data-copy-feed="${escapeXml(publishedUrlForSource(source))}">Копировать ссылку</button>` : ""}
           <button data-source-remove="${escapeXml(source.id)}">Удалить фид</button></div>` : "";
         return;
@@ -7043,7 +7182,7 @@
     async function inspectPublicFeed(url) {
       const target = new URL(url);
       if (target.origin !== location.origin || !/^\/f\/[^/]+\.(php|xml)$/i.test(target.pathname)) {
-        return {level:"warn", label:"Ссылка не проверена"};
+        return {level:"warn", label:target.origin !== location.origin ? "Внешний домен · без проверки" : "Нестандартная ссылка · без проверки"};
       }
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
@@ -7062,15 +7201,31 @@
         if (!count) return {level:"warn",label:"Пустой фид",count};
         const ids = new Set();
         let branded = 0;
+        const localImages = new Set();
         for (const item of items) {
           const id = (idTag ? item.querySelector(idTag)?.textContent : item.getAttribute("internal-id"))?.trim();
           if (id) ids.add(id);
           const image = item.querySelector(imageTag);
-          if (isBrandedLayoutUrl(image?.getAttribute("url") || image?.textContent?.trim())) branded++;
+          const src = image?.getAttribute("url") || image?.textContent?.trim();
+          if (isBrandedLayoutUrl(src)) {
+            branded++;
+            const asset = new URL(src, target);
+            if (asset.origin === location.origin && asset.pathname.startsWith("/layouts/")) localImages.add(asset.href);
+          }
         }
         const data = {count,branded,platform};
         if (ids.size !== count) return {...data,level:"bad",label:"Пустые или повторные ID"};
         if (branded && branded < count) return {...data,level:"warn",label:"Не все с подложкой"};
+        const sample = [...localImages].slice(0,3);
+        if (sample.length) {
+          const results = await Promise.all(sample.map(async url => {
+            try {
+              const res = await fetch(url,{method:"HEAD",credentials:"omit",signal:controller.signal});
+              return res.ok && res.headers.get("content-type")?.startsWith("image/");
+            } catch { return false; }
+          }));
+          if (results.includes(false)) return {...data,level:"warn",label:"Проверьте доступность подложек"};
+        }
         return {...data,level:"ok",label:"XML доступен"};
       } finally { clearTimeout(timer); }
     }
@@ -7099,6 +7254,7 @@
       if (check.platform && source.platform && source.platform !== "auto" && check.platform !== source.platform)
         return {...check,level:"bad",label:"Площадка не совпадает"};
       if (check.level === "warn") return check;
+      if (source.branding && check.branded === 0) return {...check,level:"warn",label:"Нет подложек"};
       if (Number(source.interval) > 0) {
         const last = Date.parse(source.syncAt);
         if (!last) return {...check,level:"warn",label:"Нет данных об обновлении"};
@@ -7108,6 +7264,18 @@
       return check;
     }
 
+    window.setInterval(async () => {
+      if (runtimeMode === "internal" && activePage === "projects" && !document.hidden && !checkingCatalog) {
+        try {
+          const response = await fetch("/api/catalog-status",{cache:"no-store"});
+          if (!response.ok) throw Error();
+          const {summaries} = await response.json();
+          if (serverBootstrap) serverBootstrap.projectSummaries = summaries;
+        } catch { showToast("Не удалось обновить сведения о расписании"); }
+        catalogChecks.clear();
+        renderProjects();
+      }
+    }, 300000);
     function renderFeedCatalog(query) {
       const catalog = projects.flatMap(project => {
         const suffix = project.id === "legacy" ? "" : "-" + project.id;
@@ -7129,9 +7297,12 @@
       for (const row of catalog) row.health = catalogState(row.source);
       const visible = catalog.filter(row => [row.name, row.platform, row.project.name].join(" ").toLowerCase().includes(query));
       document.querySelector("#newProjectBtn").textContent = "Добавить фид";
+      const focused = document.activeElement;
+      const focusKey = focused.closest("#projectList .feed-row")?.querySelector(".feed-title").getAttribute("href");
+      const focusIndex = focusKey && [...focused.closest(".feed-row").querySelectorAll("a,button")].indexOf(focused);
       document.querySelector("#projectList").innerHTML = visible.map(({source, name, platform, href, project, health}) => {
         const url = /^https?:\/\//i.test(source.publishedUrl || "") ? source.publishedUrl : "";
-        const status = !url ? "Черновик" : !source.interval ? "Расписание не указано"
+        const status = !url ? "Публикация не настроена" : !source.interval ? "Расписание не указано"
           : source.interval === "manual" ? "Обновление вручную"
           : "Автообновление фида";
         const frequency = url && source.interval && source.interval !== "manual" ? sourceIntervalLabel(source.interval) : "";
@@ -7139,17 +7310,24 @@
         const last = Number.isFinite(time) ? new Date(time).toLocaleString("ru-RU", {
           day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"
         }) : "";
+        const success = source.successAt ? new Date(source.successAt).toLocaleString("ru-RU") : "";
         const detail = source.syncFailed ? "Ошибка обновления" + (last ? " · " + last : "")
           : source.error ? "Ошибка загрузки источника" : last ? "Обновлён " + last : "";
         return `<article class="feed-row">
-          <a class="feed-title" href="${escapeXml(href)}"><span class="health-badge" data-health="${health.level}">${escapeXml(health.label)}</span><strong>${escapeXml(name)}</strong>
+          <a class="feed-title" href="${escapeXml(href)}"><strong>${escapeXml(name)}</strong>
             <small>${["avito","cian","yandex","domclick"].includes(source.platform) ? `<span aria-hidden="true" class="platform-icon ${source.platform}"></span>` : ""}${escapeXml(platform)} · ${flatCount(health.count ?? source.objectCount ?? 0)}${health.count != null ? " в XML" : " в редакторе"}</small>
-            ${health.branded != null ? `<small>С подложкой · ${health.branded} из ${health.count}</small>` : ""}</a>
-          <div><strong>${status}</strong>${frequency ? `<small>${escapeXml(frequency)}</small>` : ""}${detail ? `<small class="${source.syncFailed || source.error ? "sync-error" : ""}">${escapeXml(detail)}</small>` : ""}</div>
-          <div>${url ? `<a href="${escapeXml(url)}" target="_blank" rel="noreferrer" title="${escapeXml(url)}">${escapeXml(url)}</a><button data-copy-feed="${escapeXml(url)}">Копировать ссылку</button>` : "Ещё не опубликован"}</div>
+          </a>
+          <div><span class="health-badge" data-health="${health.level}">${escapeXml(health.label)}</span>
+            ${health.branded != null ? `<small>С подложкой · ${health.branded} из ${health.count}</small>` : ""}</div>
+          <div><strong>${status}</strong>${frequency ? `<small>${escapeXml(frequency)}</small>` : ""}${detail ? `<small class="${source.syncFailed || source.error ? "sync-error" : ""}">${escapeXml(detail)}</small>` : ""}${source.syncFailed && success ? `<small>Успешно · ${success}</small>` : ""}</div>
+          <div>${url ? `<a href="${escapeXml(url)}" target="_blank" rel="noreferrer" title="${escapeXml(url)}">Открыть XML ↗</a><button data-copy-feed="${escapeXml(url)}">Копировать ссылку</button>` : "Нет ссылки"}</div>
           <div><a class="feed-open" href="${escapeXml(href)}">Открыть</a>${!source.id && !source.objectCount && !url ? `<button data-delete-project="${escapeXml(project.id)}">Удалить черновик</button>` : ""}</div>
         </article>`;
       }).join("") || `<p class="project-empty">${query ? "Нет фидов по выбранным условиям." : "Нажмите «Добавить фид», чтобы подключить ссылку или загрузить XML."}</p>`;
+      if (focusKey) {
+        const row = [...document.querySelectorAll("#projectList .feed-row")].find(el => el.querySelector(".feed-title")?.getAttribute("href") === focusKey);
+        row?.querySelectorAll("a,button")[focusIndex]?.focus({preventScroll:true});
+      }
     }
 
     function renderProjects() {
@@ -7224,6 +7402,30 @@
       const open = document.querySelector(".table-wrap").classList.toggle("show-ranges");
       event.currentTarget.setAttribute("aria-expanded", String(open));
     };
+    const filterKeys = ["search","priceFrom","priceTo","areaFrom","areaTo","roomsFilter","statusFilter","issueFilter"];
+    const filterStorage = () => "filters:" + currentProject?.id + ":" + activeSourceId;
+    window.addEventListener("pagehide", () => {
+      if (runtimeMode !== "internal" || !activeSourceId) return;
+      const values = filterKeys.map(key => document.getElementById(key).value);
+      sessionStorage.setItem(filterStorage(),JSON.stringify({values,sortState,top:document.querySelector(".table-scroll").scrollTop}));
+    });
+    let filtersRestored = false;
+    function restoreApartmentFilters() {
+      if (filtersRestored || runtimeMode !== "internal" || !activeSourceId) return;
+      filtersRestored = true;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(filterStorage()));
+        if (!saved) return;
+        filterKeys.forEach((key,i) => {
+          const input = document.getElementById(key);
+          if (input.tagName !== "SELECT" || [...input.options].some(o => o.value === saved.values[i])) input.value = saved.values[i];
+        });
+        if (saved.sortState) sortState = saved.sortState;
+        syncFilterRanges();
+        renderRows();
+        requestAnimationFrame(() => document.querySelector(".table-scroll").scrollTop = saved.top);
+      } catch { sessionStorage.removeItem(filterStorage()); }
+    }
     function clearApartmentFilters() {
       for (const id of ["search","priceFrom","priceTo","areaFrom","areaTo"]) document.getElementById(id).value = "";
       for (const id of ["roomsFilter","statusFilter","issueFilter"]) document.getElementById(id).value = "all";
@@ -7252,6 +7454,12 @@
         validator: ["results","Перейти к публикации"], results: ["feeds","Открыть мониторинг"]
       }[activePage];
       const source = getActiveSource();
+      const identity = document.querySelector("#feedIdentity");
+      identity.hidden = runtimeMode !== "internal" || !currentProject || !source;
+      document.querySelector("#publishGroup").hidden = identity.hidden;
+      if (!identity.hidden) {
+        identity.innerHTML = `<strong>${escapeXml(source.name || currentProject.name)}</strong><small>${escapeXml(platformProfiles[activePlatform]?.name || "")} · ${flatCount(objects.length)}</small><small>${appState.generatedLink ? "Есть публикация" : "Черновик"}</small><span class="nav-group">Настройка</span>`;
+      }
       route.innerHTML = source && runtimeMode === "internal" && next
         ? `<span>${escapeXml(platformProfiles[activePlatform]?.name || "Фид")} · ${flatCount(objects.length)}</span><button type="button" data-next="${next[0]}">${next[1]} →</button>` : "";
       document.querySelector("#useCurrentUrl").hidden = !appState.generatedLink;
@@ -7326,6 +7534,11 @@
       if (next) document.querySelector('[data-nav="' + next + '"]').click();
     };
     function switchPage(page) {
+      if (activePage === "apartments" && page !== activePage && !discardGroup()) return;
+      if (page !== activePage && !settingsBar.hidden) {
+        if (!confirm("Выйти без сохранения настроек фида?")) return;
+        document.querySelector("#cancelSettings").click();
+      }
       closeMobileMenu();
       if (runtimeMode === "internal" && page === "projects" && currentProject) {
         flushProjectStateSync().then(saved => { if (saved) location.assign(location.pathname); });
@@ -7338,8 +7551,9 @@
         return;
       }
       if (page === activePage) return;
+      if (page === "apartments" && document.activeElement?.closest('[data-nav="apartments"]')) restoreApartmentFilters();
       activePage = page;
-      if (document.startViewTransition) document.startViewTransition(() => renderPage());
+      if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(() => renderPage());
       else renderPage();
       document.querySelector(".main").scrollTop = 0;
       window.scrollTo(0, 0);
@@ -7354,10 +7568,34 @@
     });
     document.querySelector("#newProjectBtn").addEventListener("click", () => document.querySelector("#projectDialog").showModal());
     document.querySelector("#cancelProject").addEventListener("click", () => document.querySelector("#projectDialog").close());
-    document.querySelector("#projectSearch").addEventListener("input", renderProjects);
+    const catalogSearch = document.querySelector("#projectSearch");
+    if (runtimeMode === "internal" && !currentProject) {
+      catalogSearch.value = sessionStorage.getItem("feedCatalogSearch") || "";
+      window.addEventListener("pagehide", () => sessionStorage.setItem("feedCatalogScroll", String(document.querySelector(".main").scrollTop || window.scrollY)));
+      window.addEventListener("pageshow", () => requestAnimationFrame(() => {
+        const y = Number(sessionStorage.getItem("feedCatalogScroll"));
+        document.querySelector(".main").scrollTop = y;
+        window.scrollTo(0,y);
+      }));
+    }
+    catalogSearch.addEventListener("input", () => {
+      if (runtimeMode === "internal") sessionStorage.setItem("feedCatalogSearch",catalogSearch.value);
+      renderProjects();
+    });
     document.querySelector("#projectList").addEventListener("click", async event => {
       const copy = event.target.closest("[data-copy-feed]");
-      if (copy) return copyText(copy.dataset.copyFeed);
+      if (copy) {
+        if (await copyText(copy.dataset.copyFeed)) {
+          copy.textContent = "Скопировано ✓";
+          setTimeout(() => copy.textContent = "Копировать ссылку", 1800);
+        }
+        return;
+      }
+      const card = event.target.closest(".feed-row");
+      if (card && !event.target.closest("a,button") && !window.getSelection().toString()) {
+        card.querySelector(".feed-title").click();
+        return;
+      }
       const button = event.target.closest("[data-delete-project]");
       if (button) {
         deleteProject(button.dataset.deleteProject);
@@ -7869,7 +8107,13 @@
       return [...groups.values()];
     }
 
+    let retryBatch = null;
     function renderBrandLayoutPicker() {
+      if (retryBatch && retryBatch.sourceId !== activeSourceId) {
+        retryBatch = null;
+        document.querySelector("#layoutFailures").textContent = "";
+        document.querySelector("#retryLayouts").hidden = true;
+      }
       const picker = document.querySelector("#brandLayoutPicker");
       const summary = document.querySelector("#brandLayoutSummary");
       if (!picker || !summary) return;
@@ -8544,6 +8788,7 @@
       return result;
     }
 
+    // Keep uploaded URLs only for an identical retry. The feed changes atomically.
     async function createBrandedLayoutUrlMap(button, targets) {
       const urlMap = new Map();
       const skipped = [];
@@ -8558,10 +8803,24 @@
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(item);
       }
+      const signature = JSON.stringify([activeSourceId,activePlatform,projectConfig,
+        [...groups].map(([key,items]) => [key,items.map(item => item.externalId)])]);
+      const reuse = retryBatch?.signature === signature && retryBatch.asset === brandBadgeDataUrl;
+      const uploaded = reuse ? retryBatch.uploaded : new Map();
+      const batch = {signature,asset:brandBadgeDataUrl,uploaded,sourceId:activeSourceId};
+      retryBatch = null;
+      const failures = document.querySelector("#layoutFailures");
+      const retry = document.querySelector("#retryLayouts");
+      failures.textContent = "";
+      retry.hidden = true;
       const entries = [...groups.values()];
       for (let index = 0; index < entries.length; index += 1) {
         const group = entries[index];
         const firstItem = group[0];
+        if (uploaded.has(firstItem.externalId)) {
+          for (const item of group) urlMap.set(item.externalId, uploaded.get(firstItem.externalId));
+          continue;
+        }
         const sourceUrl = sourceLayoutPhoto(firstItem);
         try {
           button.textContent = `Подложка ${index + 1}/${entries.length}`;
@@ -8571,6 +8830,7 @@
           const output = await brandedLayoutBlob(canvas);
           brandStatus(`Загружаю планировку на подложке ${index + 1} из ${entries.length} (${Math.round(output.blob.size / 1024 / 1024 * 10) / 10} МБ)...`);
           const record = await uploadBrandedLayout({ item: firstItem, sourceUrl, ...output });
+          uploaded.set(firstItem.externalId,record.url);
           for (const item of group) urlMap.set(item.externalId, record.url);
         } catch (error) {
           skipped.push({
@@ -8579,6 +8839,14 @@
             message: error.message || "ссылка недоступна"
           });
         }
+      }
+      if (skipped.length && activeSourceId === batch.sourceId) {
+        retryBatch = batch;
+        const ids = skipped.flatMap(entry => entry.ids);
+        failures.textContent = [`Подготовлено ${urlMap.size} из ${targets.length}. Ошибок · ${ids.length}. Прежние фото сохранены.`,
+          ...skipped.map(entry => "ID " + entry.ids.join(", ") + " — " + entry.message)].join("\n");
+        retry.hidden = false;
+        retry.textContent = "Повторить для " + ids.length + " " + pluralRu(ids.length,"квартиры","квартир","квартир");
       }
       return { urlMap, skipped };
     }
@@ -8629,6 +8897,8 @@
       const targetSourceId = activeSourceId;
 
       const button = document.querySelector("#insertBrandPhotoBtn");
+      if (button.disabled) return false;
+      if (button.dataset) button.dataset.all = String(options.all === true);
       button.disabled = true;
       button.classList.add("loading");
 
@@ -8682,6 +8952,7 @@
       try {
         await navigator.clipboard.writeText(value);
         showToast(successMessage);
+        return true;
       } catch {
         prompt("Скопируйте ссылку:", value);
       }
@@ -8977,7 +9248,43 @@
       }
     }
 
+    let groupDirty = false;
+    document.addEventListener("click", event => {
+      if (!groupDirty || !event.target.closest("#selectVisible,#resetChangesBtn,#applyBulkBtn")) return;
+      if (!discardGroup()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+    function discardGroup() {
+      if (!groupDirty) return true;
+      if (!confirm("Отменить несохранённые групповые правки?")) return false;
+      groupDirty = false;
+      fillForm();
+      return true;
+    }
+    document.querySelector("#dismissEditor").onclick = () => {
+      if (!discardGroup()) return;
+      selectedId = "";
+      checkedIds.clear();
+      renderAll();
+    };
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && activePage === "apartments" && !document.querySelector("dialog[open]") && document.querySelector(".editor.has-selection")) {
+        document.querySelector("#dismissEditor").click();
+      }
+    });
+    rows.addEventListener("click", event => {
+      if (!discardGroup()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    },true);
+    rows.addEventListener("error", event => {
+      if (event.target.tagName === "IMG") event.target.hidden = true;
+    },true);
     function fillForm() {
+      if (groupDirty) return;
       const checked = checkedObjects();
       if (checked.length > 1) {
         groupEditorSnapshot = {};
@@ -9666,6 +9973,26 @@ ${photos}
       ].join("") : "";
       document.querySelector("#sourceOverview").innerHTML = overview;
       document.querySelector("#publicationOverview").innerHTML = overview;
+      document.querySelector('[data-nav="validator"] .nav-text').textContent = "Проверка" + (errors ? " · " + errors : "");
+      const checks = document.querySelector("#readyChecks");
+      const missing = objects.filter(o => !sourceLayoutPhoto(o)).length;
+      const custom = objects.filter(o => isBrandedLayoutUrl(feedImageList(o)[0])).length;
+      const checkIds = ["cian","yandex"].includes(activePlatform);
+      const noId = checkIds && resolveSectionIds(objects,activePlatform).filter(o => !String(o.houseId || "").trim()).length;
+      checks.replaceChildren();
+      function checkLine(label, attention = false) {
+        const line = document.createElement("span");
+        line.textContent = label;
+        line.classList.toggle("missing", Boolean(attention));
+        checks.append(line);
+      }
+      if (!objects.length) checkLine("Загрузите квартиры перед публикацией", true);
+      else {
+        checkLine(missing ? "Нет исходной планировки · " + missing : "Исходные планировки есть у всех квартир", missing);
+        checkLine("Подложка первым фото · " + custom + " из " + objects.length, custom < objects.length && (custom || brandBadgeDataUrl));
+        if (checkIds) checkLine(noId ? "Без ID дома · " + noId : "ID домов заполнены", noId);
+        checkLine("Приём объявлений проверяйте в кабинете площадки");
+      }
       const generate = document.querySelector("#generateLinkBtn");
       if (!generate.disabled) generate.textContent = linked ? "Обновить публикацию" : "Опубликовать фид";
       document.querySelector("#copyGeneratedLinkBtn").disabled = !linked;
@@ -9731,6 +10058,12 @@ ${photos}
     }
 
     function setLoadStatus(message, type = "") {
+      if (type === "ok") {
+        settingsBar.hidden = true;
+        renderSourceWorkspace();
+        settingsSnapshot = settingsValues();
+        document.querySelector("#refreshSource").disabled = false;
+      }
       const node = document.querySelector("#loadStatus");
       node.textContent = message;
       node.className = `source-status ${type}`;
@@ -9947,6 +10280,7 @@ ${photos}
       if (fromForm && existingSource && !/^https?:/i.test(existingSource.url) && !url) {
         existingSource.name = name || existingSource.name;
         existingSource.interval = "manual";
+        saveProjectSources();
         save();
         renderAll();
         const saved = await flushProjectStateSync();
@@ -10093,7 +10427,7 @@ ${photos}
     }
 
     async function syncDueProjectSource() {
-      if (!currentProject || !hasActiveSource() || document.hidden || loadFeedFromUrl.running || document.querySelector('#sourceEditorFields')?.contains(document.activeElement)) return;
+      if (groupDirty || !settingsBar.hidden || !currentProject || !hasActiveSource() || document.hidden || loadFeedFromUrl.running || document.querySelector('#sourceEditorFields')?.contains(document.activeElement)) return;
       const now = Date.now();
       const due = getActiveSource();
       if (!/^https?:/i.test(due?.url) || due?.publishedFeedId || due?.publishedUrl) return;
@@ -10405,6 +10739,10 @@ ${photos}
       }
       try {
         await navigator.clipboard.writeText(url);
+        const copy = document.querySelector("#copyGeneratedLinkBtn");
+        copy.textContent = "Скопировано ✓";
+        clearTimeout(copyGeneratedLink.timer);
+        copyGeneratedLink.timer = setTimeout(() => copy.textContent = "Копировать ссылку",1800);
         showToast("Ссылка скопирована");
       } catch {
         prompt("Скопируйте ссылку:", url);
@@ -10628,11 +10966,13 @@ ${photos}
       selectedId = row.dataset.id;
       selectBrandLayoutFromObject(selectedItem());
       renderAll();
+      if (matchMedia("(max-width:1120px)").matches) document.querySelector(".editor").scrollIntoView({block:"start"});
     });
 
     form.addEventListener("submit", event => {
       event.preventDefault();
       if (!selectedItem()) return;
+      groupDirty = false;
       const groupCount = checkedIds.size > 1 ? checkedIds.size : 0;
       const current = updateSelectedFromForm();
       save();
@@ -10644,7 +10984,8 @@ ${photos}
     form.addEventListener("input", () => {
       if (!selectedItem()) return;
       if (checkedIds.size > 1) {
-        setEditorStatus("Есть несохраненные групповые изменения");
+        groupDirty = true;
+        setEditorStatus("Есть несохранённые групповые изменения");
         return;
       }
       const draft = updateSelectedFromForm();
@@ -10807,6 +11148,10 @@ ${photos}
       renderBrandPreview();
     });
     document.querySelector("#centerBrandLayoutBtn").addEventListener("click", centerBrandLayout);
+    document.querySelector("#retryLayouts").onclick = () => {
+      if (!retryBatch || retryBatch.sourceId !== activeSourceId) return;
+      insertBrandedLayoutsAsFirstPhotos({all:document.querySelector("#insertBrandPhotoBtn").dataset.all === "true"});
+    };
     document.querySelector("#insertBrandPhotoBtn").addEventListener("click", insertBrandedLayoutsAsFirstPhotos);
     const brandPreviewCanvas = document.querySelector("#brandPreviewCanvas");
     brandPreviewCanvas.addEventListener("pointerdown", startBrandPreviewDrag);
@@ -10891,7 +11236,25 @@ ${photos}
     document.querySelector("#resetChangesBtn").addEventListener("click", resetChanges);
     document.querySelector("#clearChangeLogBtn").addEventListener("click", clearChangeLog);
     document.querySelector("#importBtn").addEventListener("click", () => document.querySelector("#fileInput").click());
-    document.querySelector("#loadUrlBtn").addEventListener("click", () => loadFeedFromUrl());
+    document.querySelector("#loadUrlBtn").addEventListener("click", async function() {
+      if (loadFeedFromUrl.running || this.disabled) return;
+      const apply = document.querySelector("#applySettings");
+      const cancel = document.querySelector("#cancelSettings");
+      const values = settingsValues();
+      this.disabled = cancel.disabled = apply.disabled = true;
+      apply.textContent = "Сохраняем…";
+      settingsFields.disabled = true;
+      try {
+        await loadFeedFromUrl();
+        if (!settingsBar.hidden) {
+          const saved = JSON.parse(values);
+          settingsInputs.forEach((input,i) => input.value = saved[i]);
+        }
+      } finally {
+        settingsFields.disabled = this.disabled = cancel.disabled = apply.disabled = false;
+        apply.textContent = "Сохранить";
+      }
+    });
     document.querySelector("#projectSourceList").addEventListener("click", async event => {
       const selectButton = event.target.closest("[data-source-select]");
       const syncButton = event.target.closest("[data-source-sync]");

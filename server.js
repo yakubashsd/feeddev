@@ -79,6 +79,7 @@ const mimeTypes = {
   ".json": "application/json; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
+  ".ttf": "font/ttf",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -433,7 +434,7 @@ async function syncPublishedFeeds() {
           ...latest,
           objectCount: merged.sourceObjects || latest.objectCount,
           updatedAt: attemptedAt,
-          sourceSyncAt: attemptedAt,
+          sourceSyncAt: attemptedAt, sourceSuccessAt: attemptedAt,
           sourceSyncError: "",
           manualOverrides,
           manualOverridesMigrated: true
@@ -441,7 +442,7 @@ async function syncPublishedFeeds() {
         console.log(`Source sync: ${record.slug}, objects=${merged.sourceObjects}, imagesPreserved=${merged.matched}, added=${merged.added}`);
       } catch (error) {
         const latest = (await readFeeds()).find(item => item.slug === record.slug) || record;
-        await persistFeedRecord({ ...latest, sourceSyncAt: attemptedAt, sourceSyncError: error.message });
+        await persistFeedRecord({ ...latest, sourceSuccessAt: latest.sourceSuccessAt || (!latest.sourceSyncError ? latest.sourceSyncAt : undefined), sourceSyncAt: attemptedAt, sourceSyncError: error.message });
         console.error(`Source sync failed: ${record.slug}: ${error.message}`);
       }
     }
@@ -776,6 +777,9 @@ async function saveFeed(req, payload, existingSlug = "", actor = null) {
     sourceUrl: data.sourceUrl,
     sourceType: data.sourceType,
     syncInterval: interval,
+    ...(existing && existing.sourceUrl === data.sourceUrl ? {
+      sourceSyncAt: existing.sourceSyncAt, sourceSuccessAt: existing.sourceSuccessAt, sourceSyncError: existing.sourceSyncError
+    } : {}),
     name: data.name || `${data.platform} feed`,
     objectCount: Number(payload.objectCount || 0),
     file: `feeds/${slug}.xml`,
@@ -952,6 +956,7 @@ function internalPageBootstrap(req, res) {
   const requestUrl = new URL(req.url, `http://${req.headers.host}`);
   const projects = readLocalProjects();
   const projectSummaries = {};
+  const profiles = readBrandProfiles();
   const publishedBySlug = new Map((usesBlobStorage() ? [] : readLocalIndex()).map(feed => [feed.slug, feed]));
   for (const project of projects) {
     const state = readLocalProjectState(project.id);
@@ -977,6 +982,7 @@ function internalPageBootstrap(req, res) {
         return {
           id, name, platform, objectCount, updatedAt, error, publishedUrl: link,
           interval: feed ? (automatic ? feed.syncInterval || "720" : "manual") : interval,
+          branding: Boolean(profiles[slug]?.assetDataUrl), successAt: feed?.sourceSuccessAt || (!feed?.sourceSyncError && feed?.sourceSyncAt),
           syncAt: feed?.sourceSyncAt, syncFailed: Boolean(feed?.sourceSyncError)
         };
       });
@@ -997,7 +1003,7 @@ function internalPageBootstrap(req, res) {
 }
 
 function serveStatic(req, res, pathname) {
-  if (pathname.split('/').some(part=>part.startsWith('.')||part==='data'||part==='node_modules') || !['/','/feed-generator.html','/admin.html','/layout-editor.js','/section-id-rules.js','/layout-editor.css','/monitor-client.js','/robots.txt'].includes(pathname) && !/\.(png|jpe?g|webp|svg|ico|woff2?)$/i.test(pathname)) return sendError(res,404,'Not found');
+  if (pathname.split('/').some(part=>part.startsWith('.')||part==='data'||part==='node_modules') || !['/','/feed-generator.html','/admin.html','/layout-editor.js','/section-id-rules.js','/layout-editor.css','/monitor-client.js','/robots.txt'].includes(pathname) && !/\.(png|jpe?g|webp|svg|ico|ttf|woff2?)$/i.test(pathname)) return sendError(res,404,'Not found');
   const filePath = pathname === "/" ? path.join(ROOT, "feed-generator.html") : path.join(ROOT, pathname);
   if (!filePath.startsWith(ROOT)) return sendError(res, 403, "Forbidden");
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) return sendError(res, 404, "Not found");
@@ -1141,6 +1147,12 @@ async function handleApi(req, res, url) {
       return send(res, 200, profiles[slug]);
     }
     return sendError(res, 405, "Метод не поддерживается");
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/catalog-status") {
+    const catalog = internalPageBootstrap(req, res);
+    if (!catalog) return sendError(res,403,"Доступ закрыт");
+    return send(res,200,{summaries:catalog.projectSummaries});
   }
 
   if (req.method === "GET" && url.pathname === "/api/projects") {
@@ -1356,7 +1368,13 @@ async function handleApi(req, res, url) {
         sourceUrl = parsed.href;
       } catch { return sendError(res, 400, 'Укажите корректную HTTP(S)-ссылку на источник.'); }
     }
-    await persistFeedRecord({ ...record, sourceUrl, sourceType: payload.sourceUrl ? "url" : record.sourceType, syncInterval: interval });
+    const next = { ...record, sourceUrl, sourceType: payload.sourceUrl ? "url" : record.sourceType, syncInterval: interval };
+    if (sourceUrl !== record.sourceUrl) {
+      delete next.sourceSyncAt;
+      delete next.sourceSuccessAt;
+      delete next.sourceSyncError;
+    }
+    await persistFeedRecord(next);
     return send(res, 200, { interval });
   }
 
