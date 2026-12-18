@@ -4562,9 +4562,10 @@
     .feed-mode #projectSearch { grid-area:1/1; margin:0; width:min(440px,100%); font-size:15px }
     .feed-mode .projects-heading { grid-area:1/2; margin:0 }
     .feed-mode #projectList { grid-column:1/-1; min-width:0 }
-    .feed-mode .feed-row { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(150px,.8fr) minmax(0,1.2fr) auto; align-items:center; gap:20px; padding:18px 20px; border:1px solid #dedede; border-radius:10px; margin-bottom:12px; font-size:14px; line-height:1.5 }
+    .feed-mode .feed-row { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(210px,1fr) minmax(0,1.2fr) auto; align-items:center; gap:20px; padding:18px 20px; border:1px solid #dedede; border-radius:10px; margin-bottom:12px; font-size:14px; line-height:1.5 }
     .feed-row > * { min-width:0; overflow-wrap:anywhere }
     .feed-row small { display:block; font-size:14px; color:#555; margin-top:4px }
+    .feed-row small.sync-error { color:#a33018 }
     .feed-row a { color:#171717 }
     .feed-row .feed-title { font-size:18px; text-decoration:none }
     .feed-row .feed-title:hover strong { text-decoration:underline }
@@ -4801,8 +4802,8 @@
             <select id="sourcePlatform"><option value="auto">Определить автоматически</option><option value="cian">ЦИАН</option><option value="avito">Авито</option><option value="yandex">Яндекс Недвижимость</option><option value="domclick">Домклик</option></select>
           </div>
           <div class="field compact">
-            <label for="sourceInterval">Обновление</label>
-            <select id="sourceInterval"><option value="manual">Вручную</option><option value="60">Каждый час</option><option value="180">Каждые 3 часа</option><option value="360">Каждые 6 часов</option><option value="720">Каждые 12 часов</option><option value="1440">Каждые сутки</option></select>
+            <label for="sourceInterval">Частота обновления фида</label>
+            <select id="sourceInterval"><option value="manual">Вручную</option><option value="60">Каждый час</option><option value="180">Каждые 3 часа</option><option value="360">Каждые 6 часов</option><option value="720">Каждые 12 часов</option><option value="1440">Раз в 24 часа</option></select>
           </div>
           <button id="loadUrlBtn" type="button" class="primary">Добавить источник</button>
           <button id="importBtn">Загрузить XML</button>
@@ -6899,7 +6900,7 @@
     }
 
     function sourceIntervalLabel(value) {
-      return ({ manual: "Вручную", 60: "Каждый час", 180: "Каждые 3 часа", 360: "Каждые 6 часов", 720: "Каждые 12 часов", 1440: "Каждые сутки" })[value] || "Вручную";
+      return ({ manual: "Вручную", 60: "Каждый час", 180: "Каждые 3 часа", 360: "Каждые 6 часов", 720: "Каждые 12 часов", 1440: "Раз в 24 часа" })[value] || "Вручную";
     }
 
     function updateSourceMode() {
@@ -7040,10 +7041,19 @@
       document.querySelector("#newProjectBtn").textContent = "Добавить фид";
       document.querySelector("#projectList").innerHTML = visible.map(({source, name, platform, href, project}) => {
         const url = /^https?:\/\//i.test(source.publishedUrl || "") ? source.publishedUrl : "";
-        const status = source.error ? "Ошибка загрузки" : url ? "Есть ссылка" : "Черновик";
+        const status = !url ? "Черновик" : !source.interval ? "Расписание не указано"
+          : source.interval === "manual" ? "Обновление вручную"
+          : "Автообновление фида";
+        const frequency = url && source.interval && source.interval !== "manual" ? sourceIntervalLabel(source.interval) : "";
+        const time = Date.parse(source.syncAt);
+        const last = Number.isFinite(time) ? new Date(time).toLocaleString("ru-RU", {
+          day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"
+        }) : "";
+        const detail = source.syncFailed ? "Ошибка обновления" + (last ? " · " + last : "")
+          : source.error ? "Ошибка загрузки источника" : last ? "Обновлён " + last : "";
         return `<article class="feed-row">
           <a class="feed-title" href="${escapeXml(href)}"><strong>${escapeXml(name)}</strong><small>${escapeXml(platform)} · ${flatCount(source.objectCount || 0)}</small></a>
-          <div><strong>${status}</strong><small>${source.interval ? sourceIntervalLabel(source.interval) : "Настройка"}</small></div>
+          <div><strong>${status}</strong>${frequency ? `<small>${escapeXml(frequency)}</small>` : ""}${detail ? `<small class="${source.syncFailed || source.error ? "sync-error" : ""}">${escapeXml(detail)}</small>` : ""}</div>
           <div>${url ? `<a href="${escapeXml(url)}" target="_blank" rel="noreferrer" title="${escapeXml(url)}">${escapeXml(url)}</a><button data-copy-feed="${escapeXml(url)}">Копировать ссылку</button>` : "Ещё не опубликован"}</div>
           <div><a class="feed-open" href="${escapeXml(href)}">Открыть</a>${!source.id && !source.objectCount && !url ? `<button data-delete-project="${escapeXml(project.id)}">Удалить черновик</button>` : ""}</div>
         </article>`;

@@ -952,6 +952,7 @@ function internalPageBootstrap(req, res) {
   const requestUrl = new URL(req.url, `http://${req.headers.host}`);
   const projects = readLocalProjects();
   const projectSummaries = {};
+  const publishedBySlug = new Map((usesBlobStorage() ? [] : readLocalIndex()).map(feed => [feed.slug, feed]));
   for (const project of projects) {
     const state = readLocalProjectState(project.id);
     const suffix = project.id === "legacy" ? "" : `-${project.id}`;
@@ -968,10 +969,17 @@ function internalPageBootstrap(req, res) {
       const values = state?.values || {};
       const rows = JSON.parse(values["feed-generator-sources-v1" + suffix] || "[]");
       const workspaces = JSON.parse(values["feed-generator-source-workspaces-v1" + suffix] || "{}");
-      sources = rows.map(({id, name, platform, objectCount, publishedUrl, interval, updatedAt, error}) => ({
-        id, name, platform, objectCount, interval, updatedAt, error,
-        publishedUrl: publishedUrl || workspaces[id]?.generatedLink || ""
-      }));
+      sources = rows.map(({id, name, platform, objectCount, publishedUrl, publishedFeedId, interval, updatedAt, error}) => {
+        const link = publishedUrl || workspaces[id]?.generatedLink || "";
+        const slug = publishedFeedId || workspaces[id]?.generatedFeedId || link.match(/\/f\/([^/?]+)\.(?:php|xml)/i)?.[1];
+        const feed = publishedBySlug.get(slug);
+        const automatic = feed && feed.sourceType !== "file" && feed.sourceUrl && normalizedUrl(feed.sourceUrl) !== normalizedUrl(feed.url);
+        return {
+          id, name, platform, objectCount, updatedAt, error, publishedUrl: link,
+          interval: feed ? (automatic ? feed.syncInterval || "720" : "manual") : interval,
+          syncAt: feed?.sourceSyncAt, syncFailed: Boolean(feed?.sourceSyncError)
+        };
+      });
     } catch { /* Older records have only the active feed. */ }
     projectSummaries[project.id] = {
       sources,
