@@ -4805,7 +4805,6 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       <div class="nav-group" id="publishGroup" hidden>Выгрузка</div>
       <button type="button" class="nav-item" data-nav="validator"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 6 9 17l-5-5"/><path d="M15 6h3.5A1.5 1.5 0 0 1 20 7.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.5A1.5 1.5 0 0 1 5.5 6H10"/></svg><span class="nav-text">Валидатор фидов</span></button>
       <button type="button" class="nav-item" data-nav="results"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/></svg><span class="nav-text">Результаты и ссылки</span></button>
-      <button type="button" class="nav-item" data-nav="feeds"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19h16"/><path d="M7 16V9m5 7V5m5 11v-4"/><path d="M6 9h2m3-4h2m3 7h2"/></svg><span class="nav-text">Мониторинг</span></button>
       <div class="sidebar-spacer"></div>
       <div class="workspace-note">От исходного XML<br>до готовой ссылки для площадки.</div>
       <button type="button" class="nav-item" data-nav="billing" id="billingNav" hidden><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="nav-text">Тариф и оплата</span></button>
@@ -4829,7 +4828,6 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
         <button type="button" data-step=".brand-workflow-panel"><span class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m8 15 2.2-2.2a1 1 0 0 1 1.4 0L14 15l1.2-1.2a1 1 0 0 1 1.4 0L20 17"/></svg></span><span class="step-copy"><span class="step-number">04</span><span class="step-title">Планировки</span></span></button>
         <button type="button" data-step=".quality-panel"><span class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="step-copy"><span class="step-number">05</span><span class="step-title">Проверка</span></span></button>
         <button type="button" data-step=".publish-panel"><span class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/></svg></span><span class="step-copy"><span class="step-number">06</span><span class="step-title">Результаты</span></span></button>
-        <button type="button" data-step=".feeds-panel"><span class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19h16"/><path d="M7 16V9m5 7V5m5 11v-4"/></svg></span><span class="step-copy"><span class="step-number">07</span><span class="step-title">Мониторинг</span></span></button>
       </nav>
 
       <section class="projects-page" data-page="projects">
@@ -4842,7 +4840,7 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
         <div class="billing-card">
           <h2 class="panel-title">Тариф по количеству проектов</h2>
           <div class="billing-price">7 500 ₽ <small>за 1 проект / 30 дней</small></div>
-          <ul class="billing-features"><li>От 1 до 10 проектов в одном аккаунте</li><li>Редактор, проверка и публикация фидов</li><li>Мониторинг и уведомления</li></ul>
+          <ul class="billing-features"><li>От 1 до 10 проектов в одном аккаунте</li><li>Редактор, проверка и публикация фидов</li></ul>
           <div class="billing-quantity"><div class="field"><label for="billingProjectCount">Количество проектов</label><select id="billingProjectCount"><option value="1">1 проект</option><option value="2">2 проекта</option><option value="3">3 проекта</option><option value="4">4 проекта</option><option value="5">5 проектов</option><option value="6">6 проектов</option><option value="7">7 проектов</option><option value="8">8 проектов</option><option value="9">9 проектов</option><option value="10">10 проектов</option></select></div><div class="billing-total" id="billingTotal">7 500 ₽ / мес</div></div>
           <div class="billing-status" id="billingStatus">Проверяем статус подписки…</div>
           <button class="primary" id="checkoutButton" type="button">Оплатить через FreeKassa</button>
@@ -4911,61 +4909,6 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
         <div class="platform-guidance">
           После загрузки сервис определит площадку, покажет состав объектов и оставит исходную версию фида для отката. Работайте сверху вниз: загрузка, выбор объектов, правки, проверка и финальная выгрузка.
         </div>
-      </section>
-
-      <section class="feeds-panel page-hidden" id="feedsPanel" data-page="feeds">
-        <h2 class="panel-title">Мониторинг фидов</h2>
-        <div class="panel-caption">Сервер проверяет подключённые ссылки раз в 12 часов и сообщает о новых ошибках.</div>
-        <div class="monitor-add">
-          <div class="field">
-            <label for="monitorFeedUrl">Ссылка на фид для мониторинга</label>
-            <input id="monitorFeedUrl" type="url" placeholder="https://site.ru/feed.xml">
-          </div>
-          <button type="button" id="useCurrentUrl">Вставить ссылку этого фида</button>
-          <button id="addMonitorFeedBtn" type="button" class="primary">Добавить фид</button>
-        </div>
-        <details class="notification-details"><summary>Настроить уведомления Telegram и email</summary>
-        <div class="monitor-notification-settings">
-          <h3>Уведомления</h3>
-          <p>Настройки применяются ко всем ссылкам этого списка. Сообщение отправляется при появлении новой ошибки или изменении её текста.</p>
-          <label class="notification-channel"><input id="monitorTelegramEnabled" type="checkbox"><span>Telegram</span></label>
-          <div class="field compact">
-            <input id="monitorTelegramChatId" type="hidden">
-            <span id="telegramConnectionStatus" role="status">Проверяем подключение…</span>
-            <button id="connectTelegram" type="button">Подключить Telegram</button>
-            <a id="telegramConnectLink" hidden target="_blank" rel="noopener noreferrer">Открыть бота</a>
-            <button id="confirmTelegram" hidden type="button">Подтвердить получателя</button>
-            <button id="disconnectTelegram" hidden type="button">Отключить</button>
-          </div>
-          <label class="notification-channel"><input id="monitorEmailEnabled" type="checkbox"><span>Email</span></label>
-          <div class="field compact">
-            <label for="monitorEmailRecipient">Email получателя</label>
-            <input id="monitorEmailRecipient" type="email" placeholder="feeds@company.ru" autocomplete="email">
-          </div>
-          <button id="saveMonitorNotifications" type="button">Сохранить уведомления</button>
-        </div>
-        </details>
-        <div class="monitor-summary" id="monitorSummary"></div>
-        <div class="feeds-toolbar">
-          <div class="monitor-filters">
-            <div class="field compact">
-              <label for="monitorSearch">Поиск</label>
-              <input id="monitorSearch" placeholder="Название, ссылка или площадка">
-            </div>
-            <div class="field compact">
-              <label for="monitorStatusFilter">Статус</label>
-              <select id="monitorStatusFilter">
-                <option value="all">Все</option>
-                <option value="bad">С ошибками</option>
-                <option value="ok">Работают</option>
-                <option value="pending">Ожидают сервера</option>
-              </select>
-            </div>
-          </div>
-          <button id="checkFeedsBtn" type="button">Проверить сейчас</button>
-        </div>
-        <div class="feeds-list" id="feedsList"></div>
-        <div class="monitor-note">Для отправки серверу нужны настройки Telegram и SMTP в переменных окружения.</div>
       </section>
 
       <section class="validator-panel page-hidden" id="validatorPanel" data-page="validator">
@@ -5527,8 +5470,6 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
     const legacyStorageKey = "feed-generator-cian-v1";
     const publishedStorageKey = "feed-generator-published-v1" + projectSuffix;
     const brandProfilesStorageKey = "feed-generator-brand-profiles-v1" + projectSuffix;
-    const monitoredStorageKey = "feed-generator-monitor-v1" + projectSuffix;
-    const monitorNotificationsStorageKey = "feed-generator-monitor-notifications-v1" + projectSuffix;
     const changeLogStorageKey = "feed-generator-change-log-v1" + projectSuffix;
     const complexStatusStorageKey = "feed-generator-complex-status-v1" + projectSuffix;
     const projectSourcesStorageKey = "feed-generator-sources-v1" + projectSuffix;
@@ -5717,7 +5658,6 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
     let objects = appState.objects;
     let originalObjects = appState.originalObjects;
     let activePlatform = appState.activePlatform;
-    let activeMonitorPlatform = activePlatform;
     let activePage = currentProject ? "source" : "projects";
     let pageTransitionFrame = 0;
     let sortState = { key: "", direction: "asc" };
@@ -5821,9 +5761,6 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
         document.querySelector("#validatorResults").before(issues);
         document.querySelector(".generated-field").append(document.querySelector("#copyGeneratedLinkBtn"));
         document.querySelector("#copyGeneratedLinkBtn").textContent = "Копировать ссылку";
-        if (projectSources.length > 1) {
-          document.querySelector("#feedsPanel h3").textContent = "Общие уведомления для связанных фидов";
-        }
         document.querySelector('[data-nav="projects"] .nav-text').textContent = "Все фиды";
         document.querySelector('[data-nav="source"] .nav-text').textContent = "Настройки фида";
         document.querySelector('[data-nav="results"] .nav-text').textContent = "Публикация";
@@ -6330,7 +6267,6 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       originalObjects = structuredClone(workspace.originalObjects?.length ? workspace.originalObjects : workspace.objects || []);
       activePlatform = workspace.activePlatform || source.platform || "cian";
       brandLayoutsDirty = Boolean(brandProfiles[normalizeProjectName(sourceId)]?.needsRegeneration);
-      activeMonitorPlatform = activePlatform;
       appState.feedUrl = source.url || workspace.feedUrl || "";
       appState.feedName = workspace.feedName || source.feedName || currentProject?.name || defaultFeedName(appState.feedUrl);
       appState.serverBaseUrl = workspace.serverBaseUrl || source.serverBaseUrl || "";
@@ -7433,15 +7369,8 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       renderRows();
     }
     document.querySelector("#clearFilters").onclick = clearApartmentFilters;
-    document.querySelector("#useCurrentUrl").onclick = () => {
-      const url = appState.generatedLink || publishedUrlForSource(getActiveSource());
-      if (!url) return showToast("Сначала опубликуйте фид");
-      const input = document.querySelector("#monitorFeedUrl");
-      input.value = url;
-      input.focus();
-    };
     function renderPage() {
-      const titles = { projects: "Проекты фидов", source: "Источники", complexes: "ЖК и дома", apartments: "Квартиры", branding: "Шаблон планировок", validator: "Проверка фида", results: "Результаты и ссылки", feeds: "Мониторинг", billing: "Тариф и оплата" };
+      const titles = { projects: "Проекты фидов", source: "Источники", complexes: "ЖК и дома", apartments: "Квартиры", branding: "Шаблон планировок", validator: "Проверка фида", results: "Результаты и ссылки", billing: "Тариф и оплата" };
       if (pageRequiresActiveSource(activePage) && !hasActiveSource()) activePage = "source";
       const shell = document.querySelector("#appShell");
       const previousPage = shell.dataset.activePage || "";
@@ -7451,7 +7380,7 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       const next = {
         source: ["complexes","Проверить дома"], complexes: ["apartments","Открыть квартиры"],
         apartments: ["branding","Настроить планировки"], branding: ["validator","Проверить фид"],
-        validator: ["results","Перейти к публикации"], results: ["feeds","Открыть мониторинг"]
+        validator: ["results","Перейти к публикации"]
       }[activePage];
       const source = getActiveSource();
       const identity = document.querySelector("#feedIdentity");
@@ -7462,7 +7391,6 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       }
       route.innerHTML = source && runtimeMode === "internal" && next
         ? `<span>${escapeXml(platformProfiles[activePlatform]?.name || "Фид")} · ${flatCount(objects.length)}</span><button type="button" data-next="${next[0]}">${next[1]} →</button>` : "";
-      document.querySelector("#useCurrentUrl").hidden = !appState.generatedLink;
       if (pageChanged) closeMobileMenu();
       shell.classList.toggle("feeds-mode", activePage !== "apartments");
       shell.classList.toggle("validator-mode", activePage === "validator");
@@ -7525,7 +7453,6 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       if (activePage === "projects") renderProjects();
       if (["source", "validator", "results"].includes(activePage) && pageChanged) renderFeedValidator();
       if (activePage === "complexes") renderComplexes();
-      if (activePage === "feeds") renderMonitorNotificationSettings();
       if (activePage === "billing") renderBilling();
     }
 
@@ -7559,9 +7486,9 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       window.scrollTo(0, 0);
     }
 
-    const stepPages = { ".source-panel": "source", ".complexes-panel": "complexes", ".table-wrap": "apartments", ".brand-workflow-panel": "branding", ".quality-panel": "validator", ".publish-panel": "results", ".feeds-panel": "feeds" };
+    const stepPages = { ".source-panel": "source", ".complexes-panel": "complexes", ".table-wrap": "apartments", ".brand-workflow-panel": "branding", ".quality-panel": "validator", ".publish-panel": "results" };
     function pageRequiresActiveSource(page) {
-      return ["complexes", "apartments", "branding", "validator", "results", "feeds"].includes(page);
+      return ["complexes", "apartments", "branding", "validator", "results"].includes(page);
     }
     document.querySelectorAll("[data-step]").forEach(button => {
       button.addEventListener("click", () => switchPage(stepPages[button.dataset.step]));
@@ -7671,68 +7598,6 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       document.querySelector("#detectedCount").textContent = objects.length;
     }
 
-    function readMonitoredFeeds() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(monitoredStorageKey));
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function readMonitorNotificationSettings() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(monitorNotificationsStorageKey) || "{}");
-        return {
-          telegramEnabled: saved.telegramEnabled !== false,
-          telegramChatId: String(saved.telegramChatId || "").trim(),
-          emailEnabled: saved.emailEnabled === true,
-          emailTo: String(saved.emailTo || "").trim()
-        };
-      } catch {
-        return { telegramEnabled: true, telegramChatId: "", emailEnabled: false, emailTo: "" };
-      }
-    }
-
-    function renderMonitorNotificationSettings() {
-      const settings = readMonitorNotificationSettings();
-      const telegram = document.querySelector("#monitorTelegramEnabled");
-      const telegramChatId = document.querySelector("#monitorTelegramChatId");
-      const email = document.querySelector("#monitorEmailEnabled");
-      const recipient = document.querySelector("#monitorEmailRecipient");
-      if (telegram) telegram.checked = settings.telegramEnabled;
-      if (telegramChatId) telegramChatId.value = settings.telegramChatId;
-      if (email) email.checked = settings.emailEnabled;
-      if (recipient) recipient.value = settings.emailTo;
-    }
-
-    function saveMonitorNotificationSettings() {
-      const settings = {
-        telegramEnabled: document.querySelector("#monitorTelegramEnabled").checked,
-        telegramChatId: document.querySelector("#monitorTelegramChatId").value.trim(),
-        emailEnabled: document.querySelector("#monitorEmailEnabled").checked,
-        emailTo: document.querySelector("#monitorEmailRecipient").value.trim()
-      };
-      if (settings.emailEnabled && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.emailTo)) {
-        showToast("Укажите корректный email получателя");
-        document.querySelector("#monitorEmailRecipient").focus();
-        return;
-      }
-      localStorage.setItem(monitorNotificationsStorageKey, JSON.stringify(settings));
-      saveMonitoredFeeds(readMonitoredFeeds().map(feed => ({
-        ...feed,
-        ...settings,
-        projectName: currentProject?.name || "Фид без названия"
-      })));
-      renderFeedsList();
-      showToast("Настройки уведомлений сохранены");
-    }
-
-    function saveMonitoredFeeds(feeds) {
-      const ownerId = runtimeMode === "external" ? sessionState?.user?.id || "" : "";
-      localStorage.setItem(monitoredStorageKey, JSON.stringify(feeds.slice(0, 80).map(feed => ({ ...feed, ownerId }))));
-    }
-
     function hasFeedChanges() {
       return JSON.stringify(objects) !== JSON.stringify(originalObjects);
     }
@@ -7741,103 +7606,6 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       const resetButton = document.querySelector("#resetChangesBtn");
       if (!resetButton) return;
       resetButton.hidden = !hasFeedChanges();
-    }
-
-    function monitorStatus(feed) {
-      const labels = {
-        ok: "Работает",
-        bad: "Ошибка",
-        pending: "Ожидает сервер",
-        checking: "Проверяется"
-      };
-      return labels[feed.status] || labels.pending;
-    }
-
-    function formatCheckDate(value) {
-      if (!value) return "еще не проверялся";
-      return new Date(value).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
-    }
-
-    function detectPlatformFromUrl(url = "") {
-      const value = url.toLowerCase();
-      if (value.includes("avito")) return "avito";
-      if (value.includes("yandex") || value.includes("realty") || value.includes("яндекс")) return "yandex";
-      if (value.includes("domclick") || value.includes("домклик")) return "domclick";
-      if (value.includes("cian") || value.includes("циан")) return "cian";
-      return activePlatform;
-    }
-
-    function renderFeedMonitorTabs() {
-      renderMonitorSummary();
-    }
-
-    function monitorFilteredFeeds() {
-      const feeds = readMonitoredFeeds();
-      const status = document.querySelector("#monitorStatusFilter")?.value || "all";
-      const term = (document.querySelector("#monitorSearch")?.value || "").trim().toLowerCase();
-      return feeds.filter(feed => {
-        const matchesStatus = status === "all" || feed.status === status;
-        const platformName = platformProfiles[feed.platform]?.name || feed.platform || "";
-        const joined = [feed.name, feed.url, platformName, feed.error].join(" ").toLowerCase();
-        return matchesStatus && (!term || joined.includes(term));
-      });
-    }
-
-    function renderMonitorSummary() {
-      const feeds = readMonitoredFeeds();
-      const ok = feeds.filter(feed => feed.status === "ok").length;
-      const bad = feeds.filter(feed => feed.status === "bad").length;
-      const pending = feeds.filter(feed => !feed.status || feed.status === "pending").length;
-      const checked = feeds
-        .map(feed => feed.lastChecked ? new Date(feed.lastChecked).getTime() : 0)
-        .filter(Boolean)
-        .sort((a, b) => b - a)[0];
-      document.querySelector("#monitorSummary").innerHTML = `
-        <div class="monitor-card"><span>Всего фидов</span><strong>${feeds.length}</strong></div>
-        <div class="monitor-card"><span>Работают</span><strong>${ok}</strong></div>
-        <div class="monitor-card"><span>С ошибками</span><strong>${bad}</strong></div>
-        <div class="monitor-card"><span>Последняя проверка</span><strong>${checked ? formatCheckDate(new Date(checked).toISOString()).slice(0, 5) : "-"}</strong></div>
-      `;
-    }
-
-    function renderFeedsList() {
-      const list = document.querySelector("#feedsList");
-      const feeds = monitorFilteredFeeds();
-      const hasSavedFeeds = readMonitoredFeeds().length > 0;
-      document.querySelector('.feeds-toolbar').hidden = !hasSavedFeeds;
-      document.querySelector('#monitorSummary').hidden = !hasSavedFeeds;
-      if (!feeds.length) {
-        list.innerHTML = `
-          <div class="feed-empty">
-            ${hasSavedFeeds ? 'Фиды не найдены. Измените поиск или фильтр статуса.' : 'Добавьте первый фид по ссылке выше. После проверки здесь появится его статус.'}
-          </div>
-        `;
-        renderMonitorSummary();
-        return;
-      }
-      list.innerHTML = feeds.map(feed => `
-        <div class="feed-row" data-feed-id="${escapeXml(feed.id)}">
-          <div class="feed-name">
-            ${escapeXml(feed.name)}
-            <span class="feed-url">${escapeXml(feed.url)}</span>
-          </div>
-          <div class="feed-platform">${escapeXml(platformProfiles[feed.platform]?.name || "Не определено")}</div>
-          <span class="feed-status ${escapeXml(feed.status || "pending")}">${escapeXml(monitorStatus(feed))}</span>
-          <div class="feed-meta">Проверка: ${escapeXml(formatCheckDate(feed.lastChecked))}</div>
-          <div class="feed-notification-channels">${[
-            feed.telegramEnabled ? `Telegram${feed.telegramChatId ? `: ${escapeXml(feed.telegramChatId)}` : ""}` : "",
-            feed.emailEnabled && feed.emailTo ? `Email: ${escapeXml(feed.emailTo)}` : ""
-          ].filter(Boolean).join(" · ") || "Уведомления выключены"}</div>
-          <div class="feed-monitor-actions">
-            <button type="button" data-check-feed="${escapeXml(feed.id)}">Проверить</button>
-            <button type="button" class="danger" data-delete-feed="${escapeXml(feed.id)}">Удалить</button>
-          </div>
-          ${feed.telegramNotifiedAt || feed.emailNotifiedAt ? `<div class="feed-telegram-note">Последнее уведомление: ${escapeXml(formatCheckDate([feed.telegramNotifiedAt, feed.emailNotifiedAt].filter(Boolean).sort().at(-1)))}</div>` : ""}
-          ${feed.notificationError ? `<div class="feed-error">Ошибка уведомления: ${escapeXml(feed.notificationError)}</div>` : ""}
-          ${feed.error ? `<div class="feed-error">Сообщение ошибки: ${escapeXml(feed.error)}</div>` : ""}
-        </div>
-      `).join("");
-      renderMonitorSummary();
     }
 
     function layoutFileKind(layout) {
@@ -9015,160 +8783,8 @@ body,button,input,textarea,select,.feed-mode .app :is(button,input,select,textar
       showToast("Нажмите «В открытую карточку» на нужной планировке");
     }
 
-    function saveFeedForMonitoring({ url, platform, name, objectCount, error }) {
-      const sourceUrl = (url || "").trim();
-      if (!sourceUrl) {
-        alert("Вставьте ссылку на фид.");
-        return;
-      }
-      try {
-        new URL(sourceUrl);
-      } catch {
-        alert("Ссылка выглядит некорректно. Нужен полный адрес, например https://site.ru/feed.xml.");
-        return;
-      }
-      const feedPlatform = platformProfiles[platform] ? platform : detectPlatformFromUrl(sourceUrl);
-      const feeds = readMonitoredFeeds();
-      const notificationSettings = readMonitorNotificationSettings();
-      const existingIndex = feeds.findIndex(feed => feed.url === sourceUrl && feed.platform === feedPlatform);
-      const feed = {
-        id: existingIndex >= 0 ? feeds[existingIndex].id : `feed-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        platform: feedPlatform,
-        name: name || `${platformProfiles[feedPlatform].name} • ${objectCount || 0} объектов`,
-        url: sourceUrl,
-        status: "pending",
-        lastChecked: "",
-        error: error || "Автоматическая проверка по расписанию будет работать после подключения серверного мониторинга.",
-        objectCount: objectCount || 0,
-        createdAt: existingIndex >= 0 ? feeds[existingIndex].createdAt : new Date().toISOString(),
-        projectName: currentProject?.name || "Фид без названия",
-        ...notificationSettings,
-        telegramNotifiedAt: existingIndex >= 0 ? feeds[existingIndex].telegramNotifiedAt || "" : "",
-        emailNotifiedAt: existingIndex >= 0 ? feeds[existingIndex].emailNotifiedAt || "" : ""
-      };
-      if (existingIndex >= 0) feeds[existingIndex] = { ...feeds[existingIndex], ...feed };
-      else feeds.unshift(feed);
-      saveMonitoredFeeds(feeds);
-      renderFeedMonitorTabs();
-      renderFeedsList();
-      showToast("Фид сохранён в мониторинг");
-    }
-
-    function saveCurrentFeedForMonitoring() {
-      const sourceUrl = (appState.generatedLink || document.querySelector("#generatedLink").dataset.url || document.querySelector("#feedUrl").value || "").trim();
-      saveFeedForMonitoring({
-        url: sourceUrl,
-        platform: activePlatform,
-        name: `${platformProfiles[activePlatform].name} • ${objects.length || 0} объектов`,
-        objectCount: objects.length
-      });
-    }
-
-    function addManualMonitoredFeed() {
-      const input = document.querySelector("#monitorFeedUrl");
-      const platform = detectPlatformFromUrl(input.value);
-      saveFeedForMonitoring({
-        url: input.value,
-        platform,
-        name: `${platformProfiles[platform]?.name || "Фид"} • внешний фид`,
-        objectCount: 0
-      });
-      input.value = "";
-    }
-
     function isLocalDraftUrl(url) {
       return /feeds\.example\.ru|feeds\.sozdateli\.test/.test(url);
-    }
-
-    async function checkMonitoredFeed(feed) {
-      if (isLocalDraftUrl(feed.url)) {
-        return {
-          ...feed,
-          status: "pending",
-          lastChecked: new Date().toISOString(),
-          error: "Это локальный черновик ссылки. Для настоящей проверки нужен сервер, который будет отдавать обновленный XML."
-        };
-      }
-      try {
-        const response = await fetch(feed.url, { cache: "no-store" });
-        if (!response.ok) throw new Error(`источник вернул HTTP ${response.status}`);
-        const text = await response.text();
-        const xml = new DOMParser().parseFromString(text, "text/xml");
-        if (xml.querySelector("parsererror")) throw new Error("ответ не похож на корректный XML");
-        return {
-          ...feed,
-          status: "ok",
-          lastChecked: new Date().toISOString(),
-          error: ""
-        };
-      } catch (error) {
-        return {
-          ...feed,
-          status: "bad",
-          lastChecked: new Date().toISOString(),
-          error: `${error.message}. Если ссылка открывается вручную, браузер мог упереться в CORS; в сервисной версии проверку будет выполнять сервер.`
-        };
-      }
-    }
-
-    async function sendMonitorAlert(feed) {
-      try {
-        const response = await fetch("/api/monitor-alert", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: feed.name,
-            projectName: feed.projectName || currentProject?.name || "Фид без названия",
-            platform: platformProfiles[feed.platform]?.name || feed.platform || "Не определено",
-            url: feed.url,
-            error: feed.error,
-            telegramEnabled: feed.telegramEnabled === true,
-            telegramChatId: feed.telegramChatId || "",
-            emailEnabled: feed.emailEnabled === true,
-            emailTo: feed.emailTo || ""
-          })
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || `Сервер вернул HTTP ${response.status}`);
-        return result;
-      } catch (error) {
-        console.warn("Monitor alert failed:", error);
-        showToast(`Уведомление не отправлено: ${error.message}`);
-        return { telegramSent: false, emailSent: false, errors: [error.message] };
-      }
-    }
-
-    async function checkSavedFeeds(onlyId = "") {
-      const feeds = readMonitoredFeeds();
-      saveMonitoredFeeds(feeds.map(feed => (onlyId ? feed.id === onlyId : true)
-        ? { ...feed, status: "checking" }
-        : feed));
-      renderFeedsList();
-      const next = [];
-      for (const feed of feeds) {
-        if (onlyId && feed.id !== onlyId) {
-          next.push(feed);
-          continue;
-        }
-        const checked = await checkMonitoredFeed({ ...feed, status: "checking" });
-        const isNewBreakage = checked.status === "bad" && (feed.status !== "bad" || feed.error !== checked.error);
-        if (isNewBreakage && (feed.telegramEnabled || feed.emailEnabled)) {
-          const notification = await sendMonitorAlert(checked);
-          if (notification.telegramSent) checked.telegramNotifiedAt = new Date().toISOString();
-          if (notification.emailSent) checked.emailNotifiedAt = new Date().toISOString();
-          checked.notificationError = notification.errors?.join(" ") || "";
-        }
-        next.push(checked);
-      }
-      saveMonitoredFeeds(next);
-      renderFeedsList();
-      showToast("Проверка мониторинга завершена");
-    }
-
-    function deleteMonitoredFeed(id) {
-      saveMonitoredFeeds(readMonitoredFeeds().filter(feed => feed.id !== id));
-      renderFeedsList();
     }
 
     function renderGeneratedLink() {
@@ -10031,8 +9647,6 @@ ${photos}
     }
 
     function renderAll() {
-      renderFeedMonitorTabs();
-      renderFeedsList();
       renderBulkControls();
       syncFilterRanges();
       renderIssueFilter();
@@ -10146,7 +9760,7 @@ ${photos}
 
       const body = document.querySelector("#feedErrorBody");
       if (!hasErrors) {
-        body.innerHTML = '<p class="feed-error-hint">Встроенная проверка не нашла критичных проблем. Можно продолжать настройку, публикацию или мониторинг.</p>';
+        body.innerHTML = '<p class="feed-error-hint">Встроенная проверка не нашла критичных проблем. Можно продолжать настройку или публикацию.</p>';
       } else {
         body.innerHTML = `
           <div class="feed-error-summary">
@@ -10338,7 +9952,6 @@ ${photos}
         if (activeSourceId !== targetId) return;
         const id = existingSource?.id || crypto.randomUUID();
         activePlatform = parsed.platform;
-        activeMonitorPlatform = parsed.platform;
         const sourceOverrides = new Map();
         if (existingSource) {
           const originalById = new Map(originalObjects.map(item => [item.externalId, item]));
@@ -11073,10 +10686,6 @@ ${photos}
       const button = event.target.closest("[data-sort]");
       if (button) toggleSort(button.dataset.sort);
     });
-    ["#monitorSearch", "#monitorStatusFilter"].forEach(selector => {
-      document.querySelector(selector).addEventListener("input", renderFeedsList);
-      document.querySelector(selector).addEventListener("change", renderFeedsList);
-    });
     const layoutSearchInput = document.querySelector("#layoutSearch");
     if (layoutSearchInput) {
       layoutSearchInput.addEventListener("input", renderLayoutsList);
@@ -11190,12 +10799,6 @@ ${photos}
       if (objectButton) applyLayoutToOpenObject(selectedLayout(objectButton.dataset.objectLayout));
       if (deleteButton) deleteLayout(deleteButton.dataset.deleteLayout);
     });
-    document.querySelector("#feedsList").addEventListener("click", event => {
-      const checkButton = event.target.closest("[data-check-feed]");
-      const deleteButton = event.target.closest("[data-delete-feed]");
-      if (checkButton) checkSavedFeeds(checkButton.dataset.checkFeed);
-      if (deleteButton) deleteMonitoredFeed(deleteButton.dataset.deleteFeed);
-    });
     document.querySelector(".sidebar").addEventListener("click", event => {
       const item = event.target.closest("[data-nav]");
       if (!item) return;
@@ -11308,21 +10911,12 @@ ${photos}
     document.querySelector("#generateLinkBtn").addEventListener("click", generateFeedLink);
     document.querySelector("#copyGeneratedLinkBtn").addEventListener("click", copyGeneratedLink);
     document.querySelector("#chooseLayoutForObjectBtn").addEventListener("click", chooseLayoutForObject);
-    document.querySelector("#addMonitorFeedBtn").addEventListener("click", addManualMonitoredFeed);
-    document.querySelector("#checkFeedsBtn").addEventListener("click", () => checkSavedFeeds());
-    document.querySelector("#saveMonitorNotifications").addEventListener("click", saveMonitorNotificationSettings);
     document.querySelector("#serverBaseUrl").addEventListener("change", save);
     document.querySelector("#feedName").addEventListener("change", () => {
       invalidateGeneratedLink();
       save();
     });
     document.querySelector("#feedUrl").addEventListener("input", updateSourceMode);
-    document.querySelector("#monitorFeedUrl").addEventListener("keydown", event => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        addManualMonitoredFeed();
-      }
-    });
     document.querySelector("#feedUrl").addEventListener("keydown", event => {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -11349,7 +10943,6 @@ ${photos}
         if (!existingSource && sourceEditorMode !== "create") throw new Error("Сначала выберите рабочий фид или нажмите «Добавить фид».");
         const sourceId = existingSource?.id || crypto.randomUUID();
         activePlatform = parsed.platform || "cian";
-        activeMonitorPlatform = activePlatform;
         objects = next.map(item => ({ ...sanitizeSourceImages(item), _sourceId: sourceId, _sourceIds: [sourceId] }));
         originalObjects = structuredClone(objects);
         selectedId = "";
@@ -11463,6 +11056,5 @@ ${photos}
   </script>
   <link rel="stylesheet" href="layout-editor.css">
   <script src="layout-editor.js"></script>
-  <script src="monitor-client.js"></script>
 </body>
 </html>
