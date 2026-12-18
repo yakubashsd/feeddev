@@ -962,13 +962,27 @@ function internalPageBootstrap(req, res) {
     } catch {
       appState = {};
     }
+    // Send only catalog metadata, never all apartment workspaces.
+    let sources = [];
+    try {
+      const values = state?.values || {};
+      const rows = JSON.parse(values["feed-generator-sources-v1" + suffix] || "[]");
+      const workspaces = JSON.parse(values["feed-generator-source-workspaces-v1" + suffix] || "{}");
+      sources = rows.map(({id, name, platform, objectCount, publishedUrl, interval, updatedAt, error}) => ({
+        id, name, platform, objectCount, interval, updatedAt, error,
+        publishedUrl: publishedUrl || workspaces[id]?.generatedLink || ""
+      }));
+    } catch { /* Older records have only the active feed. */ }
     projectSummaries[project.id] = {
+      sources,
+      platform: appState.activePlatform,
+      name: appState.feedName,
       feedUrl: String(appState.feedUrl || ""),
       objectCount: Array.isArray(appState.objects) ? appState.objects.length : 0,
       generatedLink: String(appState.generatedLink || "")
     };
   }
-  const projectId = String(requestUrl.searchParams.get("project") || "");
+  const projectId = String(requestUrl.searchParams.get("feed") || requestUrl.searchParams.get("project") || "");
   const selectedProject = projects.find(project => project.id === projectId);
   const projectState = selectedProject ? readLocalProjectState(selectedProject.id) : null;
   return { authenticated: true, mode: "internal", role: session.role, projects, projectSummaries, projectId: selectedProject?.id || "", projectState };

@@ -4556,6 +4556,46 @@
       .source-record,.complex-row { grid-template-columns:minmax(0,1fr) }
       .source-record .source-actions button { flex:1 1 auto }
     }
+    .feed-mode .projects-page > .panel-caption, .feed-mode .source-picker,
+    .feed-mode #activeSourceHint, .feed-mode .source-workspace-head { display:none!important }
+    .feed-mode .projects-page:not(.page-hidden) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:20px; padding:24px; background:white; border:1px solid #ddd; border-radius:12px }
+    .feed-mode #projectSearch { grid-area:1/1; margin:0; width:min(440px,100%); font-size:15px }
+    .feed-mode .projects-heading { grid-area:1/2; margin:0 }
+    .feed-mode #projectList { grid-column:1/-1; min-width:0 }
+    .feed-mode .feed-row { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(150px,.8fr) minmax(0,1.2fr) auto; align-items:center; gap:20px; padding:18px 20px; border:1px solid #dedede; border-radius:10px; margin-bottom:12px; font-size:14px; line-height:1.5 }
+    .feed-row > * { min-width:0; overflow-wrap:anywhere }
+    .feed-row small { display:block; font-size:14px; color:#555; margin-top:4px }
+    .feed-row a { color:#171717 }
+    .feed-row .feed-title { font-size:18px; text-decoration:none }
+    .feed-row .feed-title:hover strong { text-decoration:underline }
+    .feed-row div a:not(.feed-open) { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+    .feed-row button { display:block; border:0; color:#333; text-decoration:underline; padding:0; background:none; min-height:36px }
+    .feed-open { display:inline-block; text-decoration:none; padding:10px 18px; border:1px solid #ccc; border-radius:7px; font-weight:600 }
+    .feed-open:hover { background:#eee }
+    .feed-tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+    .feed-tools [data-source-remove] { color:#a22020; margin-left:auto }
+    .feed-mode .detected-card label,.feed-mode .source-status,.feed-mode .source-panel .panel-caption { font-size:14px; line-height:1.5 }
+    .feed-mode .source-links { margin:0; border:0; padding:0 }
+    .feed-mode .source-workspace:has(#activeSourceLinks[hidden]) { display:none }
+    .feed-mode .source-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+    .feed-mode .field label,.feed-mode .sidebar .nav-item,.feed-mode .source-links span,.feed-mode .subtitle,.feed-mode button,.feed-mode table td { font-size:14px; line-height:1.45 }
+    .feed-mode .field input,.feed-mode .field select,.feed-mode .source-links a { font-size:15px; line-height:1.45 }
+    .feed-mode .source-links a { overflow-wrap:anywhere }
+    .feed-mode .topbar h1 { font-size:26px; line-height:1.25 }
+    .feed-mode #projectDialog { border:1px solid #ddd; max-width:min(440px,94vw); border-radius:14px; padding:26px }
+    .feed-mode #projectDialog::backdrop { background:#0005 }
+    .feed-mode #projectDialog input { width:100%; margin:8px 0 18px }
+    @media(max-width:980px){
+      .feed-mode .feed-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+      .feed-mode .source-grid { grid-template-columns:minmax(0,1fr) }
+    }
+    @media(max-width:620px){
+      .feed-mode .projects-page:not(.page-hidden) { grid-template-columns:minmax(0,1fr); padding:16px }
+      .feed-mode .projects-heading { grid-area:1/1 }
+      .feed-mode #projectSearch { grid-area:2/1 }
+      .feed-mode .feed-row { grid-template-columns:minmax(0,1fr); gap:10px; padding:16px }
+      .feed-mode .sidebar .nav-item { font-size:13px }
+    }
   </style>
 </head>
 <body>
@@ -4642,7 +4682,7 @@
           <button class="primary" id="checkoutButton" type="button">Оплатить через FreeKassa</button>
         </div>
       </section>
-      <dialog id="projectDialog"><form id="projectForm"><h2>Новый проект</h2><p>Объедините источник, настройки и результат в одном пространстве.</p><label for="projectName">Название проекта</label><input id="projectName" required maxlength="100" placeholder="Например, ЖК Речной"><div class="actions"><button type="button" id="cancelProject">Отмена</button><button class="primary">Создать проект</button></div></form></dialog>
+      <dialog id="projectDialog"><form id="projectForm"><h2>Новый фид</h2><p>Дайте фиду название. Затем добавьте ссылку или XML-файл.</p><label for="projectName">Название фида</label><input id="projectName" required maxlength="100" placeholder="Например, Притяжение · Циан"><div class="actions"><button type="button" id="cancelProject">Отмена</button><button class="primary">Продолжить</button></div></form></dialog>
       <section class="source-panel" data-page="source">
         <h2 class="panel-title">Подключённые источники</h2>
         <section class="source-workspace" aria-labelledby="activeSourceHeading">
@@ -4704,7 +4744,7 @@
 
       <section class="feeds-panel page-hidden" id="feedsPanel" data-page="feeds">
         <h2 class="panel-title">Мониторинг фидов</h2>
-        <div class="panel-caption">Сервер проверяет все фиды проекта раз в 12 часов и сообщает о новых ошибках.</div>
+        <div class="panel-caption">Сервер проверяет подключённые ссылки раз в 12 часов и сообщает о новых ошибках.</div>
         <div class="monitor-add">
           <div class="field">
             <label for="monitorFeedUrl">Ссылка на фид для мониторинга</label>
@@ -4713,8 +4753,8 @@
           <button id="addMonitorFeedBtn" type="button" class="primary">Добавить фид</button>
         </div>
         <div class="monitor-notification-settings">
-          <h3>Уведомления проекта</h3>
-          <p>Настройки применяются ко всем фидам текущего проекта. Сообщение отправляется при появлении новой ошибки или изменении её текста.</p>
+          <h3>Уведомления</h3>
+          <p>Настройки применяются ко всем ссылкам этого списка. Сообщение отправляется при появлении новой ошибки или изменении её текста.</p>
           <label class="notification-channel"><input id="monitorTelegramEnabled" type="checkbox"><span>Telegram</span></label>
           <div class="field compact">
             <input id="monitorTelegramChatId" type="hidden">
@@ -5291,10 +5331,11 @@
       ? [...serverBootstrap.projects]
       : JSON.parse(localStorage.getItem(projectIndexKey) || "[]");
     if (!projects.length && localStorage.getItem("feed-generator-cian-v2")) {
-      projects = [{ id: "legacy", name: "Мой первый проект", createdAt: new Date().toISOString() }];
+      projects = [{ id: "legacy", name: "Мой первый фид", createdAt: new Date().toISOString() }];
       localStorage.setItem(projectIndexKey, JSON.stringify(projects));
     }
-    const requestedProject = new URLSearchParams(location.search).get("project");
+    const routeParams = new URLSearchParams(location.search);
+    const requestedProject = routeParams.get("feed") || routeParams.get("project");
     const currentProject = projects.find(project => project.id === requestedProject);
     let projectStateSyncTimer = 0;
     let projectStateSyncPromise = null;
@@ -5553,6 +5594,14 @@
       sourceSelectionAcknowledged = false;
     }
     migrateSourceWorkspaces();
+    if (serverBootstrap && currentProject) {
+      const target = routeParams.get("source");
+      const selected = projectSources.find(item => item.id === target);
+      if (target && !selected) location.replace(location.pathname);
+      activeSourceId = selected?.id || getActiveSource()?.id || projectSources[0]?.id || "";
+      sourceEditorMode = activeSourceId ? "edit" : "create";
+      if (activeSourceId) localStorage.setItem(activeSourceStorageKey, activeSourceId);
+    }
 
     const form = document.querySelector("#editorForm");
     const rows = document.querySelector("#rows");
@@ -5581,6 +5630,18 @@
       document.querySelector("#serverAuthLoading").hidden = true;
       authScreen.hidden = true;
       appShell.hidden = false;
+      if (runtimeMode === "internal") {
+        document.body.classList.add("feed-mode");
+        if (projectSources.length > 1) {
+          document.querySelector("#feedsPanel h3").textContent = "Общие уведомления для связанных фидов";
+        }
+        document.querySelector('[data-nav="projects"] .nav-text').textContent = "Все фиды";
+        document.querySelector('[data-nav="source"] .nav-text').textContent = "Настройки фида";
+        document.querySelector("#projectSearch").placeholder = "Найти по названию или площадке";
+        document.querySelector("#projectSearch").setAttribute("aria-label", "Найти фид");
+        if (currentProject && !projectSources.length) sourceEditorMode = "create";
+
+      }
       if (hasActiveSource()) hydrateSourceWorkspace(activeSourceId);
       renderAll();
       restoreSourcePublishedLinks();
@@ -5656,7 +5717,7 @@
 
         for (const project of projects) {
           const localState = localStates.get(project.id);
-          if (!remoteById.has(project.id)) {
+          if (project.id === "legacy" && !remoteById.has(project.id)) {
             const createResponse = await fetch("/api/projects", {
               method: "POST",
               credentials: "same-origin",
@@ -5681,7 +5742,7 @@
 
         const nextProjects = [...merged.values()].sort((left, right) => String(left.createdAt || "").localeCompare(String(right.createdAt || "")));
         for (const project of nextProjects) {
-          if (serverBootstrap && project.id !== requestedProject) continue;
+          if (project.id !== requestedProject && project.id !== "legacy") continue;
           const localState = localStates.get(project.id) || captureProjectState(project.id);
           const stateResponse = await fetch(`/api/projects/${encodeURIComponent(project.id)}/state`, { credentials: "same-origin", cache: "no-store" });
           if (stateResponse.ok) {
@@ -5722,10 +5783,10 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(captureProjectState(currentProject.id))
           });
-          if (!response.ok) console.warn(`Не удалось сохранить состояние проекта: HTTP ${response.status}`);
+          if (!response.ok) console.warn(`Не удалось сохранить настройки фида: HTTP ${response.status}`);
           return response.ok;
         } catch (error) {
-          console.warn("Не удалось сохранить состояние проекта", error);
+          console.warn("Не удалось сохранить настройки фида", error);
           return false;
         }
       })();
@@ -5741,7 +5802,7 @@
       window.clearTimeout(projectStateSyncTimer);
       if (projectStateSyncPromise) await projectStateSyncPromise;
       const saved = await persistProjectState();
-      if (!saved) showToast("Не удалось сохранить проект на сервере. Проверьте соединение и повторите.");
+      if (!saved) showToast("Не удалось сохранить фид на сервере. Проверьте соединение и повторите.");
       return saved;
     }
 
@@ -5905,11 +5966,10 @@
             return;
           }
         } else {
-          await syncInternalProjects();
-          if (requestedProject && !currentProject && projects.some(project => project.id === requestedProject)) {
-            location.replace(location.href);
-            return;
-          }
+          // Fetch the authenticated catalog without pulling every apartment into browser storage.
+          if (projects.some(item => item.id === "legacy")) await syncInternalProjects();
+          location.replace(location.href);
+          return;
         }
         showWorkspace();
         if (runtimeMode === "external" && !session.subscriptionActive) switchPage("billing");
@@ -6245,7 +6305,7 @@
       return new Promise((resolve, reject) => {
         const request = db.transaction("underlays", "readwrite").objectStore("underlays").delete(projectKey);
         request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error || new Error("Не удалось удалить подложку проекта."));
+        request.onerror = () => reject(request.error || new Error("Не удалось удалить подложку фида."));
       }).finally(() => db.close());
     }
 
@@ -6314,12 +6374,12 @@
       complexName: {
         label: "Название ЖК",
         log: "Не заполнено название жилого комплекса. Агрегатору сложнее связать объект с новостройкой.",
-        fix: "Выберите объекты одного проекта и массово замените поле «Название ЖК»."
+        fix: "Выберите объекты одного фида и массово замените поле «Название ЖК»."
       },
       developer: {
         label: "Застройщик",
         log: "Не указан застройщик. Для новостроек это часто обязательное поле доверия и модерации.",
-        fix: "Заполните застройщика массово для проекта или в карточке конкретного объекта."
+        fix: "Заполните застройщика массово для фида или в карточке конкретного объекта."
       },
       price: {
         label: "Цена",
@@ -6794,7 +6854,7 @@
       if (loadButton) loadButton.textContent = source ? "Сохранить настройки" : "Добавить источник";
       if (importButton) importButton.textContent = source ? "Загрузить XML заново" : "Загрузить XML";
 
-      const values = source || (isDraft ? { name: "", url: "", requestedPlatform: "auto", interval: "manual" } : null);
+      const values = source || (isDraft ? { name: runtimeMode === "internal" ? currentProject?.name || "" : "", url: "", requestedPlatform: "auto", interval: "manual" } : null);
       if (values) {
         document.querySelector("#sourceName").value = values.name || "";
         document.querySelector("#feedUrl").value = values.url || "";
@@ -6808,6 +6868,10 @@
       }
 
       if (source && !/^https?:/i.test(source.url)) document.querySelector("#feedUrl").value = "";
+      if (runtimeMode === "internal" && isDraft) {
+        loadButton.textContent = "Загрузить по ссылке";
+        importButton.textContent = "Выбрать XML-файл";
+      }
       updateSourceMode();
       if (links) links.hidden = !source;
       if (sourceUrl && source) {
@@ -6830,6 +6894,14 @@
     function renderProjectSources() {
       const node = document.querySelector("#projectSourceList");
       if (!node) return;
+      if (runtimeMode === "internal") {
+        const source = getActiveSource();
+        node.innerHTML = source ? `<div class="feed-tools">
+          ${/^https?:/i.test(source.url) ? `<button data-source-sync="${escapeXml(source.id)}">Обновить сейчас</button>` : ""}
+          ${publishedUrlForSource(source) ? `<button data-copy-feed="${escapeXml(publishedUrlForSource(source))}">Копировать ссылку</button>` : ""}
+          <button data-source-remove="${escapeXml(source.id)}">Удалить фид</button></div>` : "";
+        return;
+      }
       node.innerHTML = projectSources.map(source => {
         const platform = platformProfiles[source.platform]?.name || "Определяется";
         const updated = source.updatedAt ? new Date(source.updatedAt).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "Ещё не обновлялся";
@@ -6850,8 +6922,39 @@
       }).join("") || `<div class="source-empty">Источников пока нет. Добавьте первую ссылку или загрузите XML-файл.</div>`;
     }
 
+    function renderFeedCatalog(query) {
+      const catalog = projects.flatMap(project => {
+        const suffix = project.id === "legacy" ? "" : "-" + project.id;
+        const summary = serverBootstrap?.projectSummaries?.[project.id];
+        const state = summary || JSON.parse(localStorage.getItem("feed-generator-cian-v2" + suffix) || "{}");
+        const rows = summary?.sources || JSON.parse(localStorage.getItem("feed-generator-sources-v1" + suffix) || "[]");
+        const entries = rows.length ? rows : [{ name: state.name || state.feedName || project.name,
+          platform: state.platform || state.activePlatform, objectCount: state.objectCount || state.objects?.length,
+          publishedUrl: state.generatedLink }];
+        return entries.map(source => {
+          const platform = platformProfiles[source.platform]?.name || "Не определена";
+          const name = !source.name || source.name === platform ? project.name : source.name;
+          const href = "?feed=" + encodeURIComponent(project.id) + (source.id ? "&source=" + encodeURIComponent(source.id) : "");
+          return { source, name, platform, href, project };
+        });
+      });
+      const visible = catalog.filter(row => [row.name, row.platform, row.project.name].join(" ").toLowerCase().includes(query));
+      document.querySelector("#newProjectBtn").textContent = "Добавить фид";
+      document.querySelector("#projectList").innerHTML = visible.map(({source, name, platform, href, project}) => {
+        const url = /^https?:\/\//i.test(source.publishedUrl || "") ? source.publishedUrl : "";
+        const status = source.error ? "Ошибка загрузки" : url ? "Есть ссылка" : "Черновик";
+        return `<article class="feed-row">
+          <a class="feed-title" href="${escapeXml(href)}"><strong>${escapeXml(name)}</strong><small>${escapeXml(platform)} · ${flatCount(source.objectCount || 0)}</small></a>
+          <div><strong>${status}</strong><small>${source.interval ? sourceIntervalLabel(source.interval) : "Настройка"}</small></div>
+          <div>${url ? `<a href="${escapeXml(url)}" target="_blank" rel="noreferrer" title="${escapeXml(url)}">${escapeXml(url)}</a><button data-copy-feed="${escapeXml(url)}">Копировать ссылку</button>` : "Ещё не опубликован"}</div>
+          <div><a class="feed-open" href="${escapeXml(href)}">Открыть</a>${!source.id && !source.objectCount && !url ? `<button data-delete-project="${escapeXml(project.id)}">Удалить черновик</button>` : ""}</div>
+        </article>`;
+      }).join("") || `<p class="project-empty">${query ? "Фиды не найдены. Измените запрос." : "Нажмите «Добавить фид», чтобы подключить ссылку или загрузить XML."}</p>`;
+    }
+
     function renderProjects() {
       const query = document.querySelector("#projectSearch").value.trim().toLowerCase();
+      if (runtimeMode === "internal") return renderFeedCatalog(query);
       const visible = projects.filter(project => project.name.toLowerCase().includes(query));
       document.querySelector("#projectList").innerHTML = visible.map(project => {
         const suffix = project.id === "legacy" ? "" : "-" + project.id;
@@ -6872,10 +6975,10 @@
       }
     }
 
-    async function deleteProject(projectId) {
+    async function deleteProject(projectId, confirmed = false) {
       const project = projects.find(item => item.id === projectId);
       if (!project) return;
-      if (!confirm(`Удалить проект «${project.name}»? Настройки, источники и черновик будут удалены из рабочей области. Уже опубликованный XML останется доступен по своей ссылке.`)) return;
+      if (!confirmed && !confirm(`Удалить фид «${project.name}»? Настройки, источники и черновик будут удалены из рабочей области. Уже опубликованный XML останется доступен по своей ссылке.`)) return;
       if (runtimeMode === "external") {
         await fetch(`/api/telegram-link?project=${encodeURIComponent(projectId)}`, { method: "DELETE", credentials: "same-origin" }).catch(() => {});
         await fetch(`/api/monitor?project=${encodeURIComponent(projectId)}`, { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feeds: [] }) }).catch(() => {});
@@ -6883,7 +6986,8 @@
         const result = await response.json().catch(() => ({}));
         if (!response.ok) return showToast(result.error || "Не удалось удалить проект.");
       } else if (runtimeMode === "internal") {
-        await fetch(`/api/projects/${encodeURIComponent(projectId)}`, { method: "DELETE", credentials: "same-origin" }).catch(() => {});
+        const removed = await fetch(`/api/projects/${encodeURIComponent(projectId)}`, { method: "DELETE", credentials: "same-origin" }).catch(() => null);
+        if (!removed?.ok) return showToast("Не удалось удалить фид");
       }
       const suffix = project.id === "legacy" ? "" : `-${project.id}`;
       [
@@ -6902,7 +7006,7 @@
         }).catch(() => {});
       }
       renderProjects();
-      showToast(`Проект «${project.name}» удалён`);
+      showToast(`Фид «${project.name}» удалён`);
     }
 
     function renderPage() {
@@ -6949,8 +7053,12 @@
             ? !currentProject
             : !workflowUnlocked || unavailable;
       });
+      if (runtimeMode === "internal") {
+        titles.projects = "Все фиды";
+        titles.source = getActiveSource() ? "Настройки фида" : "Подключение фида";
+      }
       document.querySelector(".topbar h1").textContent = titles[activePage];
-      document.querySelector(".subtitle").textContent = currentProject?.name || "Управляйте источниками и выгрузками";
+      document.querySelector(".subtitle").textContent = getActiveSource()?.name || currentProject?.name || "Выберите фид для работы или добавьте новый";
       document.querySelectorAll("[data-step]").forEach(button => {
         const page = stepPages[button.dataset.step];
         const stepIndex = stepOrder.indexOf(page);
@@ -6971,6 +7079,10 @@
     }
 
     function switchPage(page) {
+      if (runtimeMode === "internal" && page === "projects" && currentProject) {
+        flushProjectStateSync().then(saved => { if (saved) location.assign(location.pathname); });
+        return;
+      }
       if (pageRequiresActiveSource(page) && !hasActiveSource()) {
         activePage = "source";
         renderPage();
@@ -6996,6 +7108,8 @@
     document.querySelector("#cancelProject").addEventListener("click", () => document.querySelector("#projectDialog").close());
     document.querySelector("#projectSearch").addEventListener("input", renderProjects);
     document.querySelector("#projectList").addEventListener("click", async event => {
+      const copy = event.target.closest("[data-copy-feed]");
+      if (copy) return copyText(copy.dataset.copyFeed);
       const button = event.target.closest("[data-delete-project]");
       if (button) {
         deleteProject(button.dataset.deleteProject);
@@ -7020,16 +7134,16 @@
       if (runtimeMode === "external" || runtimeMode === "internal") {
         const response = await fetch("/api/projects", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) return showToast(result.error || "Не удалось создать проект.");
+        if (!response.ok) return showToast(result.error || "Не удалось создать фид.");
         project = result;
       }
       projects.push(project);
       try {
         localStorage.setItem(projectIndexKey, JSON.stringify(projects));
-        location.href = "?project=" + encodeURIComponent(project.id);
+        location.href = (runtimeMode === "internal" ? "?feed=" : "?project=") + encodeURIComponent(project.id);
       } catch {
         projects.pop();
-        showToast("Не удалось сохранить проект: хранилище браузера заполнено.");
+        showToast("Не удалось сохранить фид: хранилище браузера заполнено.");
       }
     });
 
@@ -7122,10 +7236,10 @@
       saveMonitoredFeeds(readMonitoredFeeds().map(feed => ({
         ...feed,
         ...settings,
-        projectName: currentProject?.name || "Проект без названия"
+        projectName: currentProject?.name || "Фид без названия"
       })));
       renderFeedsList();
-      showToast("Настройки уведомлений проекта сохранены");
+      showToast("Настройки уведомлений сохранены");
     }
 
     function saveMonitoredFeeds(feeds) {
@@ -8393,7 +8507,7 @@
         error: error || "Автоматическая проверка по расписанию будет работать после подключения серверного мониторинга.",
         objectCount: objectCount || 0,
         createdAt: existingIndex >= 0 ? feeds[existingIndex].createdAt : new Date().toISOString(),
-        projectName: currentProject?.name || "Проект без названия",
+        projectName: currentProject?.name || "Фид без названия",
         ...notificationSettings,
         telegramNotifiedAt: existingIndex >= 0 ? feeds[existingIndex].telegramNotifiedAt || "" : "",
         emailNotifiedAt: existingIndex >= 0 ? feeds[existingIndex].emailNotifiedAt || "" : ""
@@ -8471,7 +8585,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             name: feed.name,
-            projectName: feed.projectName || currentProject?.name || "Проект без названия",
+            projectName: feed.projectName || currentProject?.name || "Фид без названия",
             platform: platformProfiles[feed.platform]?.name || feed.platform || "Не определено",
             url: feed.url,
             error: feed.error,
@@ -9537,7 +9651,7 @@ ${photos}
         save();
         renderAll();
         const saved = await flushProjectStateSync();
-        setLoadStatus(saved ? "Файл обновляется вручную. Для автообновления подключите ссылку." : "Не удалось сохранить проект", saved ? "ok" : "bad");
+        setLoadStatus(saved ? "Файл обновляется вручную. Для автообновления подключите ссылку." : "Не удалось сохранить фид", saved ? "ok" : "bad");
         return;
       }
       if (!url) {
@@ -9566,7 +9680,7 @@ ${photos}
             setLoadStatus(`Настройки сохранены. Обновление: ${sourceIntervalLabel(interval).toLowerCase()}.`, "ok");
             showToast("Настройки источника сохранены");
           } else {
-            setLoadStatus("Не удалось сохранить состояние проекта. Проверьте соединение и повторите сохранение.", "bad");
+            setLoadStatus("Не удалось сохранить настройки фида. Проверьте соединение и повторите сохранение.", "bad");
           }
         } catch (error) {
           setLoadStatus(`Не удалось сохранить настройки: ${error.message}`, "bad");
@@ -9631,7 +9745,7 @@ ${photos}
         selectedBrandLayoutUrls = new Set();
         brandSelectionTouched = false;
         appState.feedUrl = url;
-        appState.feedName = existingSource?.feedName || currentProject?.name || defaultFeedName(url);
+        appState.feedName = existingSource?.feedName || name || currentProject?.name || defaultFeedName(url);
         await restorePublishedFeedIdentity(url);
         const sourceRecord = {
           ...existingSource,
@@ -10476,7 +10590,7 @@ ${photos}
     document.querySelector("#clearChangeLogBtn").addEventListener("click", clearChangeLog);
     document.querySelector("#importBtn").addEventListener("click", () => document.querySelector("#fileInput").click());
     document.querySelector("#loadUrlBtn").addEventListener("click", () => loadFeedFromUrl());
-    document.querySelector("#projectSourceList").addEventListener("click", event => {
+    document.querySelector("#projectSourceList").addEventListener("click", async event => {
       const selectButton = event.target.closest("[data-source-select]");
       const syncButton = event.target.closest("[data-source-sync]");
       const removeButton = event.target.closest("[data-source-remove]");
@@ -10495,7 +10609,12 @@ ${photos}
       if (removeButton) {
         const id = removeButton.dataset.sourceRemove;
         const source = projectSources.find(item => item.id === id);
-        if (!source || !confirm(`Удалить источник «${source.name}» и полученные только из него квартиры?`)) return;
+        if (!source || !confirm(`Удалить фид «${source.name}» и его настройки? Опубликованный XML останется доступен по ссылке.`)) return;
+        if (runtimeMode === "internal" && projectSources.length === 1) {
+          await deleteProject(currentProject.id, true);
+          if (!projects.some(item => item.id === currentProject.id)) location.replace(location.pathname);
+          return;
+        }
         projectSources = projectSources.filter(item => item.id !== id);
         delete sourceWorkspaces[id];
         localStorage.setItem(sourceWorkspacesStorageKey, JSON.stringify(sourceWorkspaces));
@@ -10505,12 +10624,20 @@ ${photos}
           localStorage.removeItem(activeSourceStorageKey);
           objects = [];
           originalObjects = [];
+          if (runtimeMode === "internal" && projectSources.length) {
+            activeSourceId = projectSources[0].id;
+            localStorage.setItem(activeSourceStorageKey, activeSourceId);
+            hydrateSourceWorkspace(activeSourceId);
+            renderGeneratedLink();
+            document.querySelector("#feedName").value = appState.feedName;
+          }
         }
         saveProjectSources();
         save();
         if (!objects.length) feedErrorPanelActivated = false;
         renderAll();
-        showToast("Источник удалён");
+        if (runtimeMode === "internal" && await flushProjectStateSync()) location.replace(location.pathname);
+        else showToast("Источник удалён");
       }
     });
     document.querySelector("#generateLinkBtn").addEventListener("click", generateFeedLink);

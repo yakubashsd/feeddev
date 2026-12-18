@@ -30,11 +30,11 @@
   });
   tgConfirm.addEventListener('click',async()=>{
     if(!candidate)return;tgConfirm.disabled=true;
-    try{await telegramRequest('POST',{confirmationId:candidate.confirmationId});tgLink.hidden=true;await telegramRefresh();showToast('Telegram подключён к проекту');}
+    try{await telegramRequest('POST',{confirmationId:candidate.confirmationId});tgLink.hidden=true;await telegramRefresh();showToast('Telegram подключён');}
     catch(error){tgStatus.textContent=error.message;}finally{tgConfirm.disabled=false;}
   });
   tgDisconnect.addEventListener('click',async()=>{
-    if(!confirm('Отключить Telegram от этого проекта?'))return;
+    if(!confirm('Отключить Telegram от списка мониторинга?'))return;
     try{await telegramRequest('DELETE');tgLink.hidden=true;await telegramRefresh();}catch(error){tgStatus.textContent=error.message;}
   });
   document.querySelector('[data-nav="feeds"]').addEventListener('click',telegramRefresh);
@@ -65,6 +65,6 @@
     catch(error){showToast(error.message);}finally{button.disabled=false;}
   };
   document.querySelector('[data-nav="feeds"]').addEventListener('click',refresh);
-  document.querySelector('#feedsPanel .panel-caption').textContent='Добавьте ссылки: сервер будет проверять все фиды проекта каждые 12 часов и сообщать о новых ошибках.';
+  document.querySelector('#feedsPanel .panel-caption').textContent='Добавьте ссылки: сервер будет проверять все ссылки в списке каждые 12 часов и сообщать о новых ошибках.';
   setInterval(()=>{if(activePage==='feeds')refresh();},30000);
 })();
