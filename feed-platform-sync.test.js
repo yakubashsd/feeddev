@@ -79,3 +79,15 @@ test('moving an apartment between sections replaces stale IDs and retains its br
     }
   }
 });
+
+test('CIAN GP-1.2 refreshes stale house ID with apartment and section overrides taking priority', async () => {
+  const item = {...flat(68,100),complexId:'5447285',houseId:'10939460',sectionNumber:'ГП-1.2'};
+  const input = {platform:'cian', sourceXml:builders.cian([item]),currentXml:builders.cian([{...item,houseId:'10461514'}])};
+  const manualOverrides = {68:{houseId:'123'}};
+  const sectionIdRules = [{complex:item.complexName,section:item.sectionNumber,houseId:'456'}];
+  for (const [options, expected] of [[{},item.houseId],[{manualOverrides},'123'],[{manualOverrides,sectionIdRules},'456']]) {
+    const {xml} = await synchronize({...input,...options});
+    const result = codec.parseXmlFile(xml).objects[0];
+    assert.deepEqual([result.complexId,result.houseId],[item.complexId,expected]);
+  }
+});

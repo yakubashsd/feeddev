@@ -160,7 +160,7 @@ test('refresh preserves branding only when the apartment layout has not changed'
   assert.equal(state.keepExistingBrandedLayout(unchanged, null).photos, unchanged.photos);
 });
 
-test('section editor saves separate IDs and validation uses the exported values', () => {
+test('section editor saves separate IDs and validation uses the exported values', async () => {
   const { JSDOM } = require('jsdom');
   const codec = require('./feed-codec');
   new Function(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
@@ -170,7 +170,7 @@ test('section editor saves separate IDs and validation uses the exported values'
     const objects = ['3.1','3.2','3.3'].map(sectionNumber => ({ externalId: sectionNumber, complexName: 'Кедровый берег', sectionNumber }));
     const state = { document, DOMParser, activePlatform, objects, getActiveSource: () => source,
       SectionIdRules: require('./section-id-rules'), normalizeProjectName: String, publishedComplexes: new Set(),
-      requiredIssues: () => [], save() {}, showToast() {}, feedImageList: () => [],
+      requiredIssues: () => [], save() {}, flushProjectStateSync: async () => true, showToast() {}, feedImageList: () => [],
       buildCianXml: codec.buildCianXml, buildYandexXml: codec.buildYandexXml };
     vm.runInNewContext([
       extract('    function escapeXml(', '    function cdata('),
@@ -183,11 +183,15 @@ test('section editor saves separate IDs and validation uses the exported values'
     const row = document.querySelector('[data-section="3.2"]');
     row.querySelector('[data-section-house-id]').value = '123';
     row.querySelector('button').click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(row.querySelector('[data-go=results]'));
     assert.deepEqual(codec.parseXmlFile(state.buildXml()).objects.map(x => x.houseId), ['', '123', '']);
     const issue = state.validateFeedForPlatform().find(x => /House\/Id|yandex-house-id/.test(x.title));
     assert.deepEqual([...issue.ids], ['3.1','3.3']);
     row.querySelector('[data-section-house-id]').value = '';
     row.querySelector('button').click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(row.querySelector('[data-go=results]'));
     assert.equal(codec.parseXmlFile(state.buildXml()).objects[1].houseId, '');
   }
 });

@@ -730,7 +730,7 @@ function sanitizeManualOverrides(value) {
     "description", "address", "phone", "price", "latitude", "longitude", "balconyOrLoggia",
     "houseType", "floor", "floorsCount", "rooms", "totalArea", "livingArea", "kitchenArea",
     "flatNumber", "isApartments", "bathroomType", "ceilingHeight", "avitoNewDevelopmentId",
-    "avitoBuildingName", "decoration"
+    "avitoBuildingName", "decoration", "houseId", "complexId"
   ]);
   const result = {};
   for (const [externalId, fields] of Object.entries(value)) {

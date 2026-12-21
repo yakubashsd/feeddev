@@ -108,7 +108,23 @@ async function synchronize({ sourceXml, currentXml, platform, manualOverrides = 
     if (!upstream) continue;
     const price = manualOverrides[item.id]?.price ?? upstream.price;
     let updated = priceInBlock(item.block, platform, price);
-    updated = applySectionIdsToBlock(updated, platform, upstream, sectionIdRules, publishedObjects.get(item.id));
+    const previous = publishedObjects.get(item.id);
+    const overrides = manualOverrides[item.id] || {};
+    const candidate = { ...upstream, houseId: overrides.houseId ?? upstream.houseId,
+      complexId: overrides.complexId ?? upstream.complexId };
+    // Refresh stale IDs only within the same complex and section. Explicit rules take priority.
+    let rules = sectionIdRules;
+    if (platform === source.platform && ['cian','yandex'].includes(platform) &&
+        previous && candidate.sectionNumber && candidate.complexName &&
+        sectionRules.norm(candidate.sectionNumber) === sectionRules.norm(previous.sectionNumber) &&
+        sectionRules.norm(candidate.complexName) === sectionRules.norm(previous.complexName) &&
+        candidate.houseId && candidate.complexId &&
+        (candidate.houseId !== previous.houseId || candidate.complexId !== previous.complexId) &&
+        sectionRules.apply(candidate, rules) === candidate) {
+      rules = [{ complex: candidate.complexName, section: candidate.sectionNumber,
+        houseId: candidate.houseId, complexId: candidate.complexId }];
+    }
+    updated = applySectionIdsToBlock(updated, platform, candidate, rules, previous);
     const hasBranded = imageEntries(updated, platform).some(entry => brandedPattern.test(entry)) || (platform === 'cian' && brandedPattern.test(updated.match(/<LayoutPhoto\b[^>]*>[\s\S]*?<\/LayoutPhoto>/i)?.[0] || ''));
     const previousLayout = publishedObjects.get(item.id)?.layoutPhoto || '';
     const layoutChanged = platform === 'avito' && hasBranded && previousLayout && upstream.layoutPhoto && previousLayout !== upstream.layoutPhoto;

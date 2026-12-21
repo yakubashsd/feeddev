@@ -10232,7 +10232,7 @@ ${photos}
         "description", "address", "phone", "price", "latitude", "longitude", "balconyOrLoggia",
         "houseType", "floor", "floorsCount", "rooms", "totalArea", "livingArea", "kitchenArea",
         "flatNumber", "isApartments", "bathroomType", "ceilingHeight", "avitoNewDevelopmentId",
-        "avitoBuildingName", "decoration"
+        "avitoBuildingName", "decoration", "houseId", "complexId"
       ];
       const overrides = {};
       objects.forEach(item => {
@@ -11037,7 +11037,7 @@ ${photos}
     });
 
     document.querySelector("#complexSearch").addEventListener("input", renderComplexes);
-    document.querySelector("#complexList").addEventListener("click", event => {
+    document.querySelector("#complexList").addEventListener("click", async event => {
       const saveSectionButton = event.target.closest("[data-save-section-ids]");
       if (saveSectionButton) {
         const source = getActiveSource();
@@ -11050,7 +11050,17 @@ ${photos}
         source.sectionIdRules = SectionIdRules.sanitize(source.sectionIdRules).filter(r => !(SectionIdRules.norm(r.complex) === SectionIdRules.norm(complex) && SectionIdRules.norm(r.section) === SectionIdRules.norm(section)));
         if (complexId || houseId) source.sectionIdRules.push({ complex, section, complexId, houseId });
         save();
-        showToast("Сохранено. Опубликуйте фид заново, чтобы применить ID");
+        saveSectionButton.disabled = true;
+        try {
+          if (!await flushProjectStateSync()) return;
+          showToast("ID сохранены в настройках. Для изменения XML обновите публикацию.");
+          saveSectionButton.textContent = "Сохранено";
+          const publish = document.createElement("button");
+          publish.type = "button";
+          publish.dataset.go = "results";
+          publish.textContent = "К публикации";
+          if (!row.querySelector('[data-go="results"]')) row.append(publish);
+        } finally { saveSectionButton.disabled = false; }
         return;
       }
       const apartmentsButton = event.target.closest("[data-complex-apartments]");
